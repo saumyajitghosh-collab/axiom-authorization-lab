@@ -1,0 +1,5 @@
+CR07: REPRODUCED (vulnerable) — Monitor.recovery_release callable=True; ledger=1; p0_violations=[('ledger_release', '101')]
+CR08: REPRODUCED (vulnerable) — two effects with effect_id=957a7650...: p0_violations=[] (expected empty = missed)
+CR09: REPRODUCED (vulnerable) — checker active=False after validate; commit=True; ledger=1
+CR10: REPRODUCED (vulnerable) — action=transfer amount=-500: validate=id; commit=True
+reproduced: 4 / 4

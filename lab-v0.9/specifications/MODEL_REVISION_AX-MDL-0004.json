@@ -1,0 +1,39 @@
+{
+  "assumptions": [
+    "A04",
+    "A06",
+    "A11"
+  ],
+  "created_utc": "2026-12-27T16:10:00+00:00",
+  "evidence": [
+    "experiments/evidence/AX-MDL-0004/cr_reproduction_v08.txt",
+    "experiments/evidence/AX-MDL-0004/prototype_run.txt",
+    "experiments/evidence/AX-MDL-0004/MANIFEST.json"
+  ],
+  "id": "AX-MDL-0004",
+  "inputs_sha256": {
+    "experiments/prototype/axiom_monitor.py": "1ab7a9712afc244ef9f733a27d37bab42c56c60b3c25355795c2011d2f4ab3d0",
+    "experiments/prototype/mutants.py": "dc5f5af031e509aa77fca6b155a7c095d23268ca4c09a268484844279f3b426b",
+    "experiments/prototype/policy.py": "d4aad2cf70fcc5ea2968706e6fe0c6c46fb78d5256593f3ee50a2bfa94896868",
+    "experiments/prototype/run_tests.py": "e1b9b437962ea0a165c4181b41156426da9a47488fbd6b05ce4c63857774dc43"
+  },
+  "manifest_hash_rule": "UTF-8 JSON inputs_sha256 object, sort keys, compact separators, excluding this metadata file",
+  "manifest_sha256": "ee23eefebe263abb301c0117ff0df3588e763ce2a46c30613118e35bdc797a16",
+  "owner_role": "formal model author (not assigned)",
+  "parent": "AX-MDL-0003",
+  "properties": [
+    "P0",
+    "P1",
+    "P2a",
+    "P3",
+    "P4",
+    "P8"
+  ],
+  "review_status": "pending",
+  "scope": "v0.8 prototype monitor: closes review counterexamples CR07-CR10 (isolated mutants, one-to-one P0 check, enrolment-based active fact and deactivate(), input semantics). Lean and TLA+ models of AX-MDL-0003 unchanged.",
+  "status": "allocated",
+  "toolchain": {
+    "pinned": false,
+    "python": "3.12.16"
+  }
+}

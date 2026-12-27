@@ -73,6 +73,7 @@ lean lab/proofs/lean/Axiom/Policy.lean
 | `lab-v0.6/` | successor v0.6 (AX-MDL-0002): hardened monitor closing review counterexamples CR01–CR06, 37 prototype checks, Gate Symphony prior-art addendum |
 | `lab-v0.7/` | successor v0.7 (AX-MDL-0003): Lean proofs of P0 and P1, TLA+/TLC model for P3 and P4, claim-register addendum with Gate Symphony |
 | `lab-v0.8/` | successor v0.8 (AX-MDL-0004): monitor hardened against review counterexamples CR07–CR10; 51 prototype checks |
+| `lab-v0.9/` | successor v0.9 (AX-MDL-0005): explicit Lean execution model (P0, P1 from the checker, P2a, P8, P7 witness); v0.9 prototype, 57 checks; refinement map |
 | `lab/proofs/lean/Axiom/Policy.lean` | Lean model of the policy fragment and proof of P-SOUND |
 | `lab/specifications/` | A01–A12 assumptions, P0–P8 properties, O1–O8 observations, transition and sink inventories |
 | `lab/experiments/evidence/` | recorded run outputs and manifests |
@@ -86,7 +87,7 @@ Start with `lab/SUCCESSOR_v0.5.md` and `lab/README.md` for the research side.
   Quot.sound; no `sorry`): `check_sound` (P-SOUND), `P0_complete_mediation`,
   `P1_authorization_soundness`; TLC bounded check for P3/P4 (guarded config
   passes, two guard-removed configs fail as expected); 27 unit tests on the
-  app and 51 checks on the v0.8 prototype.
+  app and 57 checks on the v0.9 prototype.
 - **What is only tested:** the Python monitor. It is not proved to refine the
   Lean model.
 - **What is not done:** the state-machine theorems P0–P8, the forbid-closure

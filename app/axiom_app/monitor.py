@@ -195,6 +195,8 @@ class Monitor:
         return facts
 
     def _check(self, env: Envelope, cert: Cert) -> bool:
+        if not env.request_id.isdigit():
+            return False
         facts = self.facts(env)
         acc = check_cert(facts, RULES, cert)
         goal = ("permit", (int(env.request_id),))
@@ -237,7 +239,9 @@ class Monitor:
                                   "amount_minor": env.amount_minor,
                                   "beneficiary": env.beneficiary})
         self.state.audit.append({"effect_id": d.id, "kind": "release",
-                                 "request_id": env.request_id, "decision_id": d.id})
+                                 "request_id": env.request_id, "decision_id": d.id,
+                                 "amount_minor": env.amount_minor,
+                                 "beneficiary": env.beneficiary})
         self.state.state_version += 1
         return True
 
@@ -280,6 +284,8 @@ def p0_violations(before: State, after: State) -> List[Tuple[str, str]]:
     id of a decision consumed in this transition, exactly one effect may carry
     that id, and exactly one audit event must match it."""
     out: List[Tuple[str, str]] = []
+    if after.ledger[:len(before.ledger)] != before.ledger:
+        out.append(("ledger_history_changed", ""))     # changed amount or deleted entry
     new_effects = after.ledger[len(before.ledger):]
     new_audit = after.audit[len(before.audit):]
     consumed_before = {d.id for d in before.decisions.values() if d.status == "consumed"}
@@ -293,8 +299,14 @@ def p0_violations(before: State, after: State) -> List[Tuple[str, str]]:
         if ids.count(eid) != 1:
             out.append(("decision_used_for_multiple_effects", str(eid)))
             continue
-        if sum(1 for a in new_audit if a.get("effect_id") == eid) != 1:
+        recs = [a for a in new_audit if a.get("effect_id") == eid]
+        if len(recs) != 1:
             out.append(("ledger_release_without_audit", str(e.get("request_id"))))
+            continue
+        r = recs[0]
+        if (r.get("amount_minor") != e.get("amount_minor")
+                or r.get("beneficiary") != e.get("beneficiary")):
+            out.append(("ledger_effect_mismatch", str(e.get("request_id"))))
     for did in consumed_now:
         if did not in ids:
             out.append(("decision_consumed_without_effect", did))
