@@ -12,6 +12,8 @@ policy proof. A direct attempt to write the ledger is denied.
 > Research prototype. Synthetic data only. No real funds, no real credentials,
 > no security claim. Nothing here has been through an independent review.
 
+**Live demo (static, runs in your browser):** https://saumyajitghosh-collab.github.io/axiom-authorization-lab/
+
 ## Run it
 
 ```bash
