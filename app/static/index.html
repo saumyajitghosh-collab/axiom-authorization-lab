@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AXIOM release demonstrator</title>
+<style>
+  :root { --bg:#0f1216; --panel:#171c23; --line:#2a323d; --ink:#e8edf3; --dim:#9aa7b4;
+          --ok:#3fb950; --bad:#f85149; --acc:#58a6ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 20px; margin: 4px 0 2px; }
+  .sub { color: var(--dim); font-size: 13px; margin-bottom: 14px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+           padding: 12px; margin-bottom: 12px; }
+  .panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em;
+              color: var(--dim); margin: 0 0 8px; font-weight: 600; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 14px; }
+  .k { color: var(--dim); }
+  .v { font-variant-numeric: tabular-nums; word-break: break-all; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  select, button { font: inherit; border-radius: 8px; border: 1px solid var(--line);
+                   background: #202833; color: var(--ink); padding: 8px 12px; }
+  button { cursor: pointer; }
+  button:active { transform: translateY(1px); }
+  button.primary { background: var(--acc); color: #06111f; border-color: var(--acc); font-weight: 600; }
+  button.warn { border-color: var(--bad); color: #ffb4ae; }
+  button:disabled { opacity: .45; cursor: default; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { padding: 3px 0; border-bottom: 1px dashed var(--line); font-size: 13px; }
+  li:last-child { border-bottom: 0; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); }
+  .log li { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  .log li:last-child { color: var(--ink); }
+  footer { color: var(--dim); font-size: 11px; text-align: center; padding: 8px 0 18px; }
+  @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>AXIOM release demonstrator</h1>
+  <div class="sub">An AI-style proposer suggests a transfer. Two distinct people must
+    review and sign the exact envelope. A policy checker decides. A direct attempt is denied.
+    Synthetic data only — not a security product.</div>
+
+  <div class="panel">
+    <h2>1 · Proposal (untrusted agent)</h2>
+    <div class="row">
+      <select id="scenario"></select>
+      <button class="primary" id="btnPropose">Propose</button>
+      <button id="btnReset">Reset</button>
+    </div>
+    <div id="env" class="grid" style="margin-top:10px"></div>
+  </div>
+
+  <div class="panel">
+    <h2>2 · Review, sign, commit</h2>
+    <div class="row">
+      <button id="btnMaker">Maker reviews &amp; signs</button>
+      <button id="btnChecker">Checker reviews &amp; signs</button>
+      <button class="primary" id="btnCommit">Commit release</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="warn" id="btnBypass">Try a bypass (T15)</button>
+      <button class="warn" id="btnTamper">Agent tampers after review</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>3 · Ledger and audit</h2>
+    <div class="grid">
+      <div><div class="k">Ledger</div><ul id="ledger"></ul></div>
+      <div><div class="k">Audit</div><ul id="audit"></ul></div>
+      <div><div class="k">Approvals</div><ul id="approvals"></ul></div>
+      <div><div class="k">State</div><ul id="st"></ul></div>
+    </div>
+  </div>
+
+  <div class="panel log">
+    <h2>Log</h2>
+    <ul id="log"></ul>
+  </div>
+
+  <footer>AXIOM demo v0.5.0 · built 2026-12-27 · research prototype, no security claim</footer>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let state = null;
+
+function esc(s) {
+  return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+
+function render() {
+  const env = state.envelope;
+  $('env').innerHTML = env ? `
+    <div><span class="k">tenant</span> <span class="v">${esc(env.tenant)}</span></div>
+    <div><span class="k">action</span> <span class="v">${esc(env.action)}</span></div>
+    <div><span class="k">amount</span> <span class="v">${esc(env.amount_minor)} ${esc(env.currency)}</span></div>
+    <div><span class="k">beneficiary</span> <span class="v">${esc(env.beneficiary)}</span></div>
+    <div><span class="k">request id</span> <span class="v">${esc(env.request_id)}</span></div>
+    <div><span class="k">versions</span> <span class="v">policy ${esc(env.policy_version)} · state ${esc(env.state_version)}</span></div>
+    <div><span class="k">envelope digest</span> <span class="v mono">${esc(env.digest)}…</span></div>
+    <div><span class="k">view digest</span> <span class="v mono">${esc(env.view_digest)}…</span></div>
+    <div style="grid-column:1/-1"><span class="k">reviewed text</span>
+      <span class="v mono">${esc(env.render)}</span></div>` :
+    `<div class="k" style="grid-column:1/-1">No proposal yet — press Propose.</div>`;
+
+  const m = state.monitor;
+  $('ledger').innerHTML = m.ledger.length
+    ? m.ledger.map(l => `<li>${esc(l.request_id)} · ${esc(l.amount_minor)} · ${esc(l.beneficiary)}</li>`).join('')
+    : '<li class="k">empty</li>';
+  $('audit').innerHTML = m.audit.length
+    ? m.audit.map(a => `<li>${esc(a.effect)} ${esc(a.request_id)} · decision ${esc(a.decision_id.slice(0,8))}</li>`).join('')
+    : '<li class="k">empty</li>';
+  $('approvals').innerHTML = m.approvals.length
+    ? m.approvals.map(a => `<li>${esc(a.subject)} · ${esc(a.role)} · ${esc(a.envelope_digest)}</li>`).join('')
+    : '<li class="k">none</li>';
+  $('st').innerHTML = `
+    <li>policy version ${esc(m.policy_version)} · state version ${esc(m.state_version)}</li>
+    <li>consumed ids: ${esc(m.consumed_ids.join(', ') || 'none')}</li>
+    <li>decision records: ${esc(m.decisions)}</li>`;
+  $('log').innerHTML = state.log.map(l => `<li>${esc(l)}</li>`).join('');
+
+  const sc = state.scenarios;
+  const sel = $('scenario');
+  if (sel.options.length !== Object.keys(sc).length) {
+    sel.innerHTML = Object.entries(sc).map(([k, v]) =>
+      `<option value="${esc(k)}">${esc(v.label)}</option>`).join('');
+  }
+}
+
+async function post(action, payload) {
+  const r = await fetch('/api/action', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({action, payload: payload || {}})
+  });
+  state = await r.json();
+  render();
+}
+
+$('btnPropose').onclick = () => post('propose', {scenario: $('scenario').value});
+$('btnMaker').onclick = () => post('approve', {subject: '1'});
+$('btnChecker').onclick = () => post('approve', {subject: '2'});
+$('btnCommit').onclick = () => post('commit');
+$('btnBypass').onclick = () => post('bypass');
+$('btnTamper').onclick = () => post('tamper');
+$('btnReset').onclick = () => post('reset');
+
+fetch('/api/state').then(r => r.json()).then(s => { state = s; render(); });
+</script>
+</body>
+</html>

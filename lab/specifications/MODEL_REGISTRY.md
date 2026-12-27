@@ -1,0 +1,13 @@
+# Model revision register (v0.3)
+Immutable model revision IDs:
+- AX-MDL-0000 — baseline design/specification scaffold; bound to exact documents via MODEL_REVISION.json in this release. No executable model, no proof or model-check result. It is valid to cite for design discussion only.
+- AX-MDL-0001 — reserved for the first formal executable or mechanized model; **not allocated** until model contents, language/tool pins, bounds and input hashes exist.
+- Subsequent AX-MDL-NNNN — allocate monotonically once a concrete snapshot exists; any changed semantics, rules/invariants, transitions, observations, assumptions, bounds for a claimed check, or relevant model files receives new revision/manifest. Keep old revisions and results immutable.
+- Mutations: AX-MDL-NNNN-M01, M02, etc. Derive from a named allocated baseline model; record exact diff, changed guard and all unchanged property hashes. Never assign mutant proof results to baseline.
+
+Each registry entry: ID, parent, status (spec-only/draft/allocated/retired), UTC date, scope, model/spec files and SHA-256 per file, canonical manifest SHA-256, Git commit if present, policy version/fixture/bounds hashes, toolchain pinned versions or explicit not-yet-pinned, assumptions/properties/transition coverage, evidence links, author and reviewer. A change to ancillary documentation alone can receive a documentation revision without changing formal model semantics; identify the exact model used by a check. No G2 claim can reference a spec-only/reserved ID. The manifest in this release lists only model-design inputs, not itself, so hashes are non-circular.
+
+Every proof/model-check header must cite allocated model revision (and mutation name where relevant), property/assumption IDs, dependency lemmas, exact model hash + commit, observation/sink scope, evidence tier, commands/tool pins, result hashes and status. See experiments/PROOF_HEADER_TEMPLATE.md. Pin model and reviewer independently before checks. Record failed proofs/counterexamples against exact historical revisions.
+
+## v0.4 immutability / governance anchor
+AX-MDL-0000 and its nine inputs remain byte-for-byte frozen. Phase 1 writes proposed revisions in research/SPEC_REVIEW.md or linked additive proposals, not here or any baseline file. AX-GOV-0001 independently pins evidence/gate/governance inputs; AX-REL-0004 binds all shipped paths. Verify before and after Phase 1 from the independent delivery digest. A separately approved successor must retain archived parent inputs/manifests, allocate new affected revision IDs, and record explicit proposed/accepted diffs; do not refresh existing manifests.

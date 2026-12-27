@@ -1,0 +1,198 @@
+"""Tests for the AXIOM demonstrator.  Run: python3 -m unittest discover -s app/tests -v"""
+
+from __future__ import annotations
+
+import copy
+import json
+import os
+import sys
+import threading
+import unittest
+import urllib.request
+from dataclasses import replace
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+
+from axiom_app.demo import Demo                                    # noqa: E402
+from axiom_app.monitor import (RULES, Envelope, Monitor, digest,  # noqa: E402
+                               enrolled_subjects, make_cert, p0_violations, view_digest)
+from axiom_app.policy import check_cert, derive                    # noqa: E402
+from axiom_app.proposer import ScriptedProposer                    # noqa: E402
+
+
+def an_envelope(**kw):
+    base = dict(tenant="A", action="release", resource="acct-1", amount_minor=10000,
+                currency="INR", beneficiary="B1", request_id="101",
+                policy_version=1, state_version=1, expiry=10, nonce="n-101")
+    base.update(kw)
+    return Envelope(**base)
+
+
+class MonitorTests(unittest.TestCase):
+    def setUp(self):
+        self.m = Monitor(enrolled_subjects())
+        self.env = an_envelope()
+
+    def _approve_both(self):
+        for s in ("1", "2"):
+            rv = self.m.review(s, self.env)
+            self.m.confirm_and_sign(s, rv, self.env)
+
+    def test_p7_positive_path(self):
+        self._approve_both()
+        cert = make_cert(self.m, self.env)
+        dec = self.m.validate(self.env, cert)
+        self.assertIsNotNone(dec)
+        self.assertTrue(self.m.commit(self.env, cert, dec))
+        self.assertEqual(len(self.m.state.ledger), 1)
+        self.assertEqual(len(self.m.state.audit), 1)
+        self.assertIn("101", self.m.state.consumed_ids)
+
+    def test_t15_bypass_denied(self):
+        before = copy.deepcopy(self.m.state)
+        self.assertFalse(self.m.bypass_attempt(self.env))
+        self.assertEqual(self.m.state.ledger, before.ledger)
+        self.assertEqual(p0_violations(before, self.m.state), [])
+
+    def test_m_p0_01_guard_removed(self):
+        m = Monitor(enrolled_subjects(), guarded=False)
+        before = copy.deepcopy(m.state)
+        self.assertTrue(m.bypass_attempt(self.env))
+        self.assertEqual(len(p0_violations(before, m.state)), 1)
+
+    def test_m_p0_02_renamed_route(self):
+        before = copy.deepcopy(self.m.state)
+        self.m.recovery_release(self.env)
+        self.assertEqual(len(p0_violations(before, self.m.state)), 1)
+
+    def test_p1_invalid_certificate(self):
+        rv = self.m.review("1", self.env)
+        self.m.confirm_and_sign("1", rv, self.env)          # only the maker
+        cert = make_cert(self.m, self.env)                  # claims a checker who did not sign
+        self.assertIsNone(check_cert(self.m.facts(self.env), RULES, cert))
+        self.assertIsNone(self.m.validate(self.env, cert))
+
+    def test_p2_same_subject_twice(self):
+        for _ in range(2):
+            rv = self.m.review("1", self.env)
+            self.m.confirm_and_sign("1", rv, self.env)
+        self.assertIsNone(self.m.validate(self.env, make_cert(self.m, self.env)))
+
+    def test_p3_replay(self):
+        self._approve_both()
+        cert = make_cert(self.m, self.env)
+        d = self.m.validate(self.env, cert)
+        self.assertTrue(self.m.commit(self.env, cert, d))
+        self.assertIsNone(self.m.validate(self.env, cert))
+        self.assertEqual(len(self.m.state.ledger), 1)
+
+    def test_p4_stale_policy(self):
+        self._approve_both()
+        self.m.state.policy_version = 2
+        self.assertIsNone(self.m.validate(self.env, make_cert(self.m, self.env)))
+
+    def test_p8_tampered_envelope(self):
+        rv = self.m.review("1", self.env)
+        bad = replace(self.env, amount_minor=9999999, beneficiary="ATTACKER")
+        with self.assertRaises(ValueError):
+            self.m.confirm_and_sign("1", rv, bad)
+        self.assertEqual(self.m.state.approvals.get(digest(bad), []), [])
+        self.assertNotEqual(view_digest(self.env), digest(self.env))
+
+
+class DemoAndCliTests(unittest.TestCase):
+    def test_demo_honest_flow(self):
+        d = Demo()
+        d.propose("honest")
+        d.approve("1")
+        d.approve("2")
+        st = d.commit()
+        self.assertEqual(len(st["monitor"]["ledger"]), 1)
+        self.assertEqual(len(st["monitor"]["audit"]), 1)
+
+    def test_demo_without_checker_denied(self):
+        d = Demo()
+        d.propose("honest")
+        d.approve("1")
+        st = d.commit()
+        self.assertEqual(st["monitor"]["ledger"], [])
+        self.assertIn("denied", st["log"][-1])
+
+    def test_demo_bypass_denied(self):
+        d = Demo()
+        d.propose("honest")
+        st = d.bypass()
+        self.assertEqual(st["monitor"]["ledger"], [])
+        self.assertIn("DENIED", st["log"][-1])
+
+    def test_demo_tamper_then_commit_denied(self):
+        d = Demo()
+        d.propose("honest")
+        d.approve("1")
+        d.approve("2")
+        d.tamper()
+        st = d.commit()
+        self.assertEqual(st["monitor"]["ledger"], [])
+
+    def test_cli_check_file(self):
+        import tempfile
+        from axiom_app.cli import main as cli_main
+        data = {
+            "facts": [["release", [7]], ["approved", [7]]],
+            "rules": [["permit", [0], [["release", [0]], ["approved", [0]]]]],
+            "cert": [[["permit", [7]], ["rule", 0, {"0": 7}]]],
+        }
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as fh:
+            json.dump(data, fh)
+            path = fh.name
+        try:
+            self.assertEqual(cli_main(["check", path]), 0)
+        finally:
+            os.unlink(path)
+
+
+class ServerTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from http.server import ThreadingHTTPServer
+        from axiom_app.server import Handler
+        cls.httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        cls.port = cls.httpd.server_address[1]
+        cls.thread = threading.Thread(target=cls.httpd.serve_forever, daemon=True)
+        cls.thread.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.httpd.shutdown()
+        cls.httpd.server_close()
+
+    def _get(self, path):
+        with urllib.request.urlopen(f"http://127.0.0.1:{self.port}{path}") as r:
+            return r.status, r.read()
+
+    def _post(self, action, payload=None):
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{self.port}/api/action",
+            data=json.dumps({"action": action, "payload": payload or {}}).encode(),
+            headers={"Content-Type": "application/json"}, method="POST")
+        with urllib.request.urlopen(req) as r:
+            return json.loads(r.read())
+
+    def test_index_and_flow(self):
+        status, body = self._get("/")
+        self.assertEqual(status, 200)
+        self.assertIn(b"AXIOM release demonstrator", body)
+
+        self._post("reset")
+        st = self._post("propose", {"scenario": "honest"})
+        self.assertEqual(st["envelope"]["request_id"], "101")
+        self._post("approve", {"subject": "1"})
+        self._post("approve", {"subject": "2"})
+        st = self._post("commit")
+        self.assertEqual(len(st["monitor"]["ledger"]), 1)
+        st = self._post("bypass")
+        self.assertEqual(len(st["monitor"]["ledger"]), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
