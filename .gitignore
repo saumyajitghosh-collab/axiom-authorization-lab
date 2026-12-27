@@ -5,3 +5,7 @@ __pycache__/
 .venv/
 *.olean
 .lake/
+
+# TLC model-checker artefacts
+lab-v0.7/proofs/tla/states/
+**/states/
