@@ -1,0 +1,38 @@
+{
+  "assumptions": [
+    "A04",
+    "A06",
+    "A11"
+  ],
+  "created_utc": "2026-12-27T14:00:00+00:00",
+  "evidence": [
+    "experiments/evidence/AX-MDL-0001/lean_check.txt",
+    "experiments/evidence/AX-MDL-0001/prototype_run.txt",
+    "experiments/evidence/AX-MDL-0001/MANIFEST.json"
+  ],
+  "id": "AX-MDL-0001",
+  "inputs_sha256": {
+    "experiments/prototype/axiom_monitor.py": "ab162565d76c647411e0e886ada7cd51ab32f7facde3ece9ecf1bac9fe34101d",
+    "experiments/prototype/run_tests.py": "81df367796155b92dd6216a67fd3d06465a06a1738b145f8402abaa89f6b972e",
+    "proofs/lean/Axiom/Policy.lean": "114a4f7ac9d3ceb27ba80d80d4b3336fa051b4137f288b6575a02e2e129b6c9a",
+    "specifications/POLICY_LOGIC.md": "d20950e792a9ecdf1dab3497616e7686174245d65e58c92b7775e94513e57cc8",
+    "specifications/PROPERTIES.md": "22921484ab29965624c49f8c800afd68056ae096d6ebe408be6076aa3c8c9df6"
+  },
+  "manifest_hash_rule": "UTF-8 JSON inputs_sha256 object, sort keys, compact separators, excluding this metadata file",
+  "manifest_sha256": "eeb31d6db8301889a2b28eceae50ed0cbc99d54ace83b8ae4d51322205a2212a",
+  "owner_role": "formal model author (not assigned)",
+  "parent": "AX-MDL-0000",
+  "properties": [
+    "P-SOUND"
+  ],
+  "review_status": "pending",
+  "scope": "D01 policy fragment: least-fixed-point semantics, certificate checker, theorem P-SOUND (C12). Prototype reference monitor for the synthetic demonstrator (subset of T01-T20). Does not cover the P0-P8 state-machine theorems, the forbid closure, TLA+ concurrency, or any cryptographic assumption.",
+  "status": "allocated",
+  "toolchain": {
+    "lean": "4.37.1 (x86_64-unknown-linux-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36)",
+    "lean_archive_sha256": "dd354d8f12414de3ca9c53290c70c38f4272bd6d6c9b659da24fd3438873bea1",
+    "note": "versions observed on 2026-12-27; not yet recorded as a permanent pin",
+    "pinned": false,
+    "python": "3.12.16"
+  }
+}

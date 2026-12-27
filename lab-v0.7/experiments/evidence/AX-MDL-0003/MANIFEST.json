@@ -1,0 +1,68 @@
+{
+  "run_id": "AX-MDL-0003-2026-12-27-01",
+  "utc_date": "2026-12-27",
+  "model_revision": "AX-MDL-0003",
+  "parent": "AX-MDL-0002",
+  "runs": [
+    {
+      "id": "R1",
+      "what": "Lean: AX-MDL-0001 Policy (unchanged) then AX-MDL-0003 StateMachine",
+      "command": "lean -o Axiom/Policy.olean Axiom/Policy.lean ; LEAN_PATH=. lean Axiom/StateMachine.lean",
+      "cwd": "proofs/lean",
+      "exit_code": 0,
+      "output": "experiments/evidence/AX-MDL-0003/lean_check.txt",
+      "output_sha256": "fe366bc82ebc8d32464a5ffa4a3fd7e07bc6ea1da9e8d97c897547cc7bdad944",
+      "result": "P0_complete_mediation, P1_authorization_soundness, no_effect_without_commit, blocked_recipient_not_valid checked; axioms [propext, Classical.choice, Quot.sound]; no sorry",
+      "evidence_tier": "machine-checked-model"
+    },
+    {
+      "id": "R2",
+      "what": "TLC, guarded config (P3, P4, P0a)",
+      "command": "java -cp tla2tools.jar tlc2.TLC -config guarded.cfg AxiomRelease.tla",
+      "cwd": "proofs/tla",
+      "exit_code": 0,
+      "output": "experiments/evidence/AX-MDL-0003/tlc_guarded.txt",
+      "output_sha256": "6373387d2905415097b8ce116f77c33655e4eefbc535a5c2b9f01cc1aa0ff3fa",
+      "result": "no error; 348 states generated, 171 distinct; bounds Requests={1,2}, MaxPV=2, MaxDec=2",
+      "evidence_tier": "bounded-model-checked"
+    },
+    {
+      "id": "R3",
+      "what": "TLC, guard removed (CheckUnused = FALSE) \u2014 negative control",
+      "command": "java -cp tla2tools.jar tlc2.TLC -config reuse_request.cfg AxiomRelease.tla",
+      "cwd": "proofs/tla",
+      "exit_code": 12,
+      "output": "experiments/evidence/AX-MDL-0003/tlc_reuse_request.txt",
+      "output_sha256": "46c25369a64d9a1794beb93054e4fa73bdf064d36d563607354ae9c57bc6c680",
+      "result": "Invariant P3 violated \u2014 counterexample trace recorded",
+      "evidence_tier": "bounded-model-checked (negative control)"
+    },
+    {
+      "id": "R4",
+      "what": "TLC, re-check at commit removed (CheckAtCommit = FALSE) \u2014 negative control",
+      "command": "java -cp tla2tools.jar tlc2.TLC -config stale_decision.cfg AxiomRelease.tla",
+      "cwd": "proofs/tla",
+      "exit_code": 12,
+      "output": "experiments/evidence/AX-MDL-0003/tlc_stale_decision.txt",
+      "output_sha256": "55442c1f3b15604ea0e4d0d83f53f745123a90a1feccbf55f6f7a2a78d1d06ff",
+      "result": "Invariant P4 violated \u2014 counterexample trace recorded",
+      "evidence_tier": "bounded-model-checked (negative control)"
+    }
+  ],
+  "environment": {
+    "lean": "4.37.1",
+    "tlc": "TLC2 Version 2026.12.27.014309 (rev: 52a6ba2)",
+    "tla2tools_sha256": "660e7b331afbf57249801377f8352d12d953c838bf94e1dedd6b4c42bc6766c8",
+    "java": "Adoptium 17.0.21.1",
+    "note": "Lean run with ulimit -v unlimited (the sandbox virtual-memory limit blocked Lean worker threads)"
+  },
+  "not_claimed": [
+    "P2a, P5, P6, P7, P8 state-machine proofs",
+    "P-SOUND extension to the v0.6 checker code",
+    "refinement of the Python monitor to the Lean model",
+    "anything beyond the TLC bounds",
+    "cryptographic assumptions",
+    "independent review or gate sign-off"
+  ],
+  "review_status": "pending"
+}

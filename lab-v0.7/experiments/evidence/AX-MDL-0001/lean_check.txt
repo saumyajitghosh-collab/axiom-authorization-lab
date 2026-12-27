@@ -1,0 +1,7 @@
+Lean (version 4.37.1, x86_64-unknown-linux-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+--- command: lean proofs/lean/Axiom/Policy.lean
+check_sound : ∀ (S : Snapshot) (c : Cert) (acc' : List GAtom),
+  check S c = some acc' → ∀ (a : GAtom), a ∈ acc' → Derives S a
+'AXIOM.Policy.check_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'AXIOM.Policy.checkPermit_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit=0
