@@ -1,0 +1,36 @@
+{
+  "created_utc": "2026-12-27T18:00:00+00:00",
+  "evidence": [
+    "experiments/evidence/AX-MDL-0006/lean_check.txt",
+    "experiments/evidence/AX-MDL-0006/MANIFEST.json"
+  ],
+  "id": "AX-MDL-0006",
+  "inputs_sha256": {
+    "proofs/lean/Axiom/Policy.lean": "114a4f7ac9d3ceb27ba80d80d4b3336fa051b4137f288b6575a02e2e129b6c9a",
+    "proofs/lean/Axiom/StateMachine.lean": "2735b8b1952db227954e5cfd41b7fcfeead2ff62a3293dc803da56d2ff360a00"
+  },
+  "manifest_hash_rule": "UTF-8 JSON inputs_sha256 object, sort keys, compact separators, excluding this metadata file",
+  "manifest_sha256": "0b985cec893771708edf533d54b7dd72ed9b536dadfa4a9ba08ad9e43f2f2667",
+  "not_included": [
+    "P7 witness (AX-MDL-0005 model only)",
+    "identity version in P2a",
+    "lawful read / denial witnesses"
+  ],
+  "owner_role": "formal model author (not assigned)",
+  "parent": "AX-MDL-0005",
+  "properties": [
+    "P0",
+    "P1",
+    "P2a",
+    "P8",
+    "admin_effect_witness",
+    "no_effect_without_commit"
+  ],
+  "review_status": "pending",
+  "scope": "Consolidated Lean execution model (v1.0): P8 with globally unique challenges, canonical envelope + rendered-view binding, single-use; P1 with executable forbidCheck and its soundness theorem; P0 with the full ledger payload; admin witness theorem; P2a with role eligibility. Python prototype unchanged from v0.9 (AX-MDL-0005).",
+  "status": "allocated",
+  "toolchain": {
+    "lean": "4.37.1 (commit 6be762c4573d467cf3159beda61a8e74cc269a36)",
+    "pinned": false
+  }
+}

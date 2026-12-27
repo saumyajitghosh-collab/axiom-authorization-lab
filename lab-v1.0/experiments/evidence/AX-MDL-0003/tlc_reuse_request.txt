@@ -1,0 +1,86 @@
+Picked up JAVA_TOOL_OPTIONS: -XX:CompressedClassSpaceSize=64m -XX:ReservedCodeCacheSize=64m
+TLC2 Version 2026.12.27.014309 (rev: 52a6ba2)
+Running breadth-first search Model-Checking with fp 8 and seed -809000125417423479 with 1 worker on 1 cores with 910MB heap and 64MB offheap memory [pid: 2672] (Linux 6.18.0-agentenv-nestedvirt amd64, Eclipse Adoptium 17.0.21.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file /scratch/work/gh/axiom-authorization-lab/lab-v0.7/proofs/tla/AxiomRelease.tla
+Parsing file /tmp/tlc-4152325647740663048/Naturals.tla (jar:file:/scratch/work/tla/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file /tmp/tlc-4152325647740663048/Sequences.tla (jar:file:/scratch/work/tla/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file /tmp/tlc-4152325647740663048/FiniteSets.tla (jar:file:/scratch/work/tla/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file /tmp/tlc-4152325647740663048/_TLCTrace.tla (jar:file:/scratch/work/tla/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file /tmp/tlc-4152325647740663048/TLC.tla (jar:file:/scratch/work/tla/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file /tmp/tlc-4152325647740663048/TLCExt.tla (jar:file:/scratch/work/tla/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Parsing file /tmp/tlc-4152325647740663048/Integers.tla (jar:file:/scratch/work/tla/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Semantic processing of module Naturals
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module Integers
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module AxiomRelease
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module AxiomRelease
+Starting... (2026-12-27 14:37:15)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-27 14:37:16.
+Error: Invariant P3 is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ consumed = {}
+/\ used = {}
+/\ n = 0
+/\ ledgerD = <<>>
+/\ ledgerK = <<>>
+/\ ledger = <<>>
+/\ pv = 0
+/\ ledgerP = <<>>
+/\ issued = {}
+
+State 2: <Validate(1) line 49, col 3 to line 54, col 72 of module AxiomRelease>
+/\ consumed = {}
+/\ used = {}
+/\ n = 1
+/\ ledgerD = <<>>
+/\ ledgerK = <<>>
+/\ ledger = <<>>
+/\ pv = 0
+/\ ledgerP = <<>>
+/\ issued = {<<1, 0, 0>>}
+
+State 3: <Validate(1) line 49, col 3 to line 54, col 72 of module AxiomRelease>
+/\ consumed = {}
+/\ used = {}
+/\ n = 2
+/\ ledgerD = <<>>
+/\ ledgerK = <<>>
+/\ ledger = <<>>
+/\ pv = 0
+/\ ledgerP = <<>>
+/\ issued = {<<1, 0, 0>>, <<1, 0, 1>>}
+
+State 4: <Commit(1,0,0) line 58, col 3 to line 68, col 32 of module AxiomRelease>
+/\ consumed = {1}
+/\ used = {<<1, 0, 0>>}
+/\ n = 2
+/\ ledgerD = <<0>>
+/\ ledgerK = <<0>>
+/\ ledger = <<1>>
+/\ pv = 0
+/\ ledgerP = <<0>>
+/\ issued = {<<1, 0, 0>>, <<1, 0, 1>>}
+
+State 5: <Commit(1,0,1) line 58, col 3 to line 68, col 32 of module AxiomRelease>
+/\ consumed = {1}
+/\ used = {<<1, 0, 0>>, <<1, 0, 1>>}
+/\ n = 2
+/\ ledgerD = <<0, 0>>
+/\ ledgerK = <<0, 1>>
+/\ ledger = <<1, 1>>
+/\ pv = 0
+/\ ledgerP = <<0, 0>>
+/\ issued = {<<1, 0, 0>>, <<1, 0, 1>>}
+
+63 states generated, 46 distinct states found, 29 states left on queue.
+The depth of the complete state graph search is 5.
+Finished in 00s at (2026-12-27 14:37:16)
+Trace exploration spec path: ./AxiomRelease_TTrace_1798382235.tla

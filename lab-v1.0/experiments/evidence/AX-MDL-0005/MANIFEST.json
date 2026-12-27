@@ -1,0 +1,41 @@
+{
+  "run_id": "AX-MDL-0005-2026-12-27-01",
+  "utc_date": "2026-12-27",
+  "model_revision": "AX-MDL-0005",
+  "parent": "AX-MDL-0004",
+  "runs": [
+    {
+      "id": "R0",
+      "what": "reproduce the three v0.8 test gaps",
+      "exit_code": 0,
+      "output": "experiments/evidence/AX-MDL-0005/gap_reproduction_v09.txt",
+      "output_sha256": "ea6e06c62ffa6a6307969a3279f7a6d3371b5dcf91736ac9cfd0cd742900d469",
+      "result": "3/3 reproduced"
+    },
+    {
+      "id": "R1",
+      "what": "Lean: Policy (unchanged) then StateMachine v0.9",
+      "command": "LEAN_PATH=. lean Axiom/StateMachine.lean",
+      "exit_code": 0,
+      "output": "experiments/evidence/AX-MDL-0005/lean_check.txt",
+      "output_sha256": "e13d0ad35a0547c3afa9eaa501614d1390e5bebf384229fc5658295ab3987903",
+      "result": "P0, P1, no_effect_without_commit, P2a, P8, P7 checked; axioms [propext, Classical.choice, Quot.sound]; no sorry"
+    },
+    {
+      "id": "R2",
+      "what": "v0.9 prototype suite",
+      "exit_code": 0,
+      "output": "experiments/evidence/AX-MDL-0005/prototype_run.txt",
+      "output_sha256": "42ad0d83b3207364f5e9692a8e4d71889d1fe6e216a3db3d5f0ac699e5fce6d8",
+      "result": "57/57 checks passed"
+    }
+  ],
+  "not_claimed": [
+    "refinement proof (REFINEMENT_MAP.md is a table)",
+    "TLA+ updates for crashes/retries",
+    "P5, P6",
+    "cryptographic assumptions",
+    "independent review or gate sign-off"
+  ],
+  "review_status": "pending"
+}

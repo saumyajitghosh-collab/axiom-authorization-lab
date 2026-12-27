@@ -1,0 +1,46 @@
+{
+  "run_id": "AX-MDL-0002-2026-12-27-01",
+  "utc_date": "2026-12-27",
+  "model_revision": "AX-MDL-0002",
+  "parent": "AX-MDL-0001",
+  "environment": {
+    "os": "Debian 12 x86_64",
+    "python": "3.12.16"
+  },
+  "runs": [
+    {
+      "id": "R0",
+      "what": "reproduce review counterexamples CR01-CR06 against the frozen v0.5 prototype",
+      "command": "python3 cr_reproduce.py  (against lab/experiments/prototype/axiom_monitor.py, unchanged)",
+      "exit_code": 0,
+      "output": "cr_reproduction.txt",
+      "output_sha256": "1746dd3b864b960c0abec4fc109ee90225db95d638f385072c5081e3c22c36fe",
+      "result": "6/6 reproduced (vulnerable)"
+    },
+    {
+      "id": "R1",
+      "what": "v0.6 prototype suite: original controls + CR regressions + policy block",
+      "command": "python3 run_tests.py  (cwd experiments/prototype)",
+      "exit_code": 0,
+      "output": "prototype_run.txt",
+      "output_sha256": "21318709511070008e53f8c086764d1d68761bb97e43a78fe44e098d7a85d725",
+      "result": "37/37 checks passed"
+    }
+  ],
+  "negative_controls": [
+    "M-P0-01 guard removed: effect with no decision, P0 violated",
+    "M-P0-02 renamed route: effect found by state delta",
+    "CR01-CR06 each has a regression check that fails on v0.5",
+    "blocked recipient and over limit: forbid wins after both approvals"
+  ],
+  "positive_control": "P7 lawful path still commits once",
+  "not_claimed": [
+    "machine-checked proof of the v0.6 monitor",
+    "refinement of the Python monitor to the Lean model",
+    "P0-P8 state-machine theorems",
+    "TLA+ concurrency",
+    "cryptographic assumptions",
+    "independent review or gate sign-off"
+  ],
+  "review_status": "pending"
+}

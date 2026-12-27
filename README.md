@@ -74,6 +74,7 @@ lean lab/proofs/lean/Axiom/Policy.lean
 | `lab-v0.7/` | successor v0.7 (AX-MDL-0003): Lean proofs of P0 and P1, TLA+/TLC model for P3 and P4, claim-register addendum with Gate Symphony |
 | `lab-v0.8/` | successor v0.8 (AX-MDL-0004): monitor hardened against review counterexamples CR07–CR10; 51 prototype checks |
 | `lab-v0.9/` | successor v0.9 (AX-MDL-0005): explicit Lean execution model (P0, P1 from the checker, P2a, P8, P7 witness); v0.9 prototype, 57 checks; refinement map |
+| `lab-v1.0/` | successor v1.0 (AX-MDL-0006): consolidated Lean model — unique single-use challenges, canonical envelope/view binding, executable forbid check, full ledger payload, admin witness |
 | `lab/proofs/lean/Axiom/Policy.lean` | Lean model of the policy fragment and proof of P-SOUND |
 | `lab/specifications/` | A01–A12 assumptions, P0–P8 properties, O1–O8 observations, transition and sink inventories |
 | `lab/experiments/evidence/` | recorded run outputs and manifests |

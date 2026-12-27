@@ -1,0 +1,44 @@
+{
+  "assumptions": [
+    "A04",
+    "A05",
+    "A06",
+    "A07",
+    "A08"
+  ],
+  "created_utc": "2026-12-27T17:00:00+00:00",
+  "evidence": [
+    "experiments/evidence/AX-MDL-0005/lean_check.txt",
+    "experiments/evidence/AX-MDL-0005/gap_reproduction_v09.txt",
+    "experiments/evidence/AX-MDL-0005/prototype_run.txt",
+    "experiments/evidence/AX-MDL-0005/MANIFEST.json"
+  ],
+  "id": "AX-MDL-0005",
+  "inputs_sha256": {
+    "experiments/prototype/axiom_monitor.py": "27d8c8c03c47233d0faa00fd4a98bec567c86f89fb667dd89361c8813e77bf53",
+    "experiments/prototype/mutants.py": "b7bb7cccc61240df3d53be9372fa6e99362e840e6df9dd25b07ce5178e617fbf",
+    "experiments/prototype/run_tests.py": "15352c96ffbeeb59522c341b69553257225b7ba3042c12623a5a3a1a1d40ca89",
+    "proofs/lean/Axiom/Policy.lean": "114a4f7ac9d3ceb27ba80d80d4b3336fa051b4137f288b6575a02e2e129b6c9a",
+    "proofs/lean/Axiom/StateMachine.lean": "d97261cfe6ae970f93e82eea83d4100ce837cbddf4f0259a8775942c03713d9d"
+  },
+  "manifest_hash_rule": "UTF-8 JSON inputs_sha256 object, sort keys, compact separators, excluding this metadata file",
+  "manifest_sha256": "1a3f15e39c22ca41c31ff07e1ab897cfcace0a9604b413bd9a04950bec63b909",
+  "owner_role": "formal model author (not assigned)",
+  "parent": "AX-MDL-0004",
+  "properties": [
+    "P0",
+    "P1",
+    "P2a",
+    "P7",
+    "P8",
+    "P-SOUND (unchanged)"
+  ],
+  "review_status": "pending",
+  "scope": "Lean execution model: explicit transitions, checker-derived P1, P2a, P8, P7 witness. Prototype v0.9: append-only ledger check, effect/audit match, invalid request id denied. TLA+ model unchanged (AX-MDL-0003).",
+  "status": "allocated",
+  "toolchain": {
+    "lean": "4.37.1 (commit 6be762c4573d467cf3159beda61a8e74cc269a36)",
+    "pinned": false,
+    "python": "3.12.16"
+  }
+}
