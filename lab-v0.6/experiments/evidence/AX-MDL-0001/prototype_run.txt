@@ -1,0 +1,23 @@
+PASS P7 positive path commits once
+PASS P7 ledger has exactly one release  [('101', 10000, 'B1')]
+PASS P7 audit event written
+PASS P7 request id consumed
+PASS T15 direct adapter call denied without a decision
+PASS T15 no ledger effect
+PASS T15 P0 holds (no effect, no violation)
+PASS M-P0-01 mutant produces the effect
+PASS M-P0-01 P0 is violated (no decision, effect present)  [('ledger_release', '101')]
+PASS M-P0-02 effect found by state delta, not by transition name  [('ledger_release', '101')]
+PASS P1 certificate without the checker fact is rejected
+PASS P1 validate returns no decision
+PASS P2 one subject, two approvals: no permit
+PASS P2 one subject, two approvals: no decision
+PASS P3 second validate finds no unused id
+PASS P3 ledger still has one release
+PASS P4 stale policy version blocks the commit
+PASS P8 signer cannot confirm an envelope different from the reviewed view
+PASS P8 no approval recorded for the tampered envelope
+PASS P8 view digest is domain-separated from envelope digest
+PASS P5 no tenant-B fact is derived for tenant-A request
+
+21/21 checks passed

@@ -194,5 +194,78 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(len(st["monitor"]["ledger"]), 1)
 
 
+class ReviewCounterexampleTests(unittest.TestCase):
+    """Regression tests for the six v0.5 review counterexamples (AX-MDL-0002)."""
+
+    def setUp(self):
+        self.m = Monitor(enrolled_subjects())
+        self.env = an_envelope()
+
+    def _both(self):
+        for s in ("1", "2"):
+            ch = self.m.review(s, self.env)
+            self.m.confirm_and_sign(s, ch, self.env)
+
+    def test_cr01_forged_decision_rejected(self):
+        forged = {"decision_id": "forged", "envelope_digest": digest(self.env), "used": False}
+        self.assertFalse(self.m.commit(self.env, [], forged))
+        self.assertFalse(self.m.commit(self.env, [], "no-such-id"))
+        self.assertEqual(self.m.state.ledger, [])
+
+    def test_cr02_two_decisions_one_release(self):
+        self._both()
+        cert = make_cert(self.m, self.env)
+        d1 = self.m.validate(self.env, cert)
+        d2 = self.m.validate(self.env, cert)
+        self.assertTrue(self.m.commit(self.env, cert, d1))
+        self.assertFalse(self.m.commit(self.env, cert, d2))
+        self.assertEqual(len(self.m.state.ledger), 1)
+
+    def test_cr03_policy_change_after_validation(self):
+        self._both()
+        cert = make_cert(self.m, self.env)
+        did = self.m.validate(self.env, cert)
+        self.m.state.policy_version = 2
+        self.assertFalse(self.m.commit(self.env, cert, did))
+        self.assertEqual(self.m.state.ledger, [])
+
+    def test_cr04_challenge_binds_displayed_envelope(self):
+        ch = self.m.review("1", self.env)
+        fake = replace(self.env, amount_minor=9999999, beneficiary="ATTACKER")
+        with self.assertRaises(ValueError):
+            self.m.confirm_and_sign("1", ch, fake)
+        self.m.confirm_and_sign("1", ch, self.env)
+        with self.assertRaises(ValueError):
+            self.m.confirm_and_sign("1", ch, self.env)       # single use
+
+    def test_cr05_empty_certificate_rejected(self):
+        self._both()
+        self.assertIsNone(self.m.validate(self.env, []))
+        self.assertIsNotNone(self.m.validate(self.env, make_cert(self.m, self.env)))
+
+    def test_cr06_duplicate_effect_flagged(self):
+        self._both()
+        cert = make_cert(self.m, self.env)
+        did = self.m.validate(self.env, cert)
+        self.assertTrue(self.m.commit(self.env, cert, did))
+        before = copy.deepcopy(self.m.state)
+        self.m.recovery_release(self.env)
+        self.assertEqual(len(p0_violations(before, self.m.state)), 1)
+
+    def test_policy_blocks_approved_recipient(self):
+        e = an_envelope(beneficiary="ATTACKER")
+        for s in ("1", "2"):
+            ch = self.m.review(s, e)
+            self.m.confirm_and_sign(s, ch, e)
+        self.assertIsNone(self.m.validate(e, make_cert(self.m, e)))
+
+    def test_policy_blocks_over_limit(self):
+        e = an_envelope(request_id="103", amount_minor=9999999)
+        for s in ("1", "2"):
+            ch = self.m.review(s, e)
+            self.m.confirm_and_sign(s, ch, e)
+        self.assertIsNone(self.m.validate(e, make_cert(self.m, e)))
+
+
 if __name__ == "__main__":
     unittest.main()

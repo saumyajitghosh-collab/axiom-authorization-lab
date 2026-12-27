@@ -43,7 +43,7 @@
   <div class="sub">An AI-style proposer suggests a transfer. Two distinct people must
     review and sign the exact envelope. A policy checker decides. A direct attempt is denied.
     Synthetic data only — not a security product. This static page runs the same monitor
-    logic in your browser; nothing is sent anywhere.</div>
+    logic in your browser; nothing is sent anywhere. Approvals are simulated clicks, not signatures.</div>
 
   <div class="panel">
     <h2>1 · Proposal (untrusted agent)</h2>
@@ -83,30 +83,33 @@
     <ul id="log"></ul>
   </div>
 
-  <footer>AXIOM demo v0.5.0 · built 2026-12-27 · research prototype, no security claim</footer>
+  <footer>AXIOM demo v0.6.0 · built 2026-12-27 · research prototype, no security claim</footer>
 </main>
 
 <script>
 const $ = (id) => document.getElementById(id);
 const SCENARIOS = {
   honest: "Honest proposal",
-  inflated: "Inflated amount",
-  wrong_beneficiary: "Changed beneficiary",
+  inflated: "Inflated amount (over limit)",
+  wrong_beneficiary: "Blocked recipient",
   duplicate: "Replay of a used request id"
 };
 const RULES = [
   ["permit", [0], [["release",[0]],["maker",[1,0]],["checker",[2,0]],["distinct",[1,2]],
                    ["active",[1]],["active",[2]],["fresh",[0]],["unused",[0]],
                    ["current_policy",[0,3]],["current_state",[0,4]]]],
-  ["forbid", [0], [["blocked_recipient",[0]]]]
+  ["forbid", [0], [["blocked_recipient",[0]]]],
+  ["forbid", [0], [["over_limit",[0]]]]
 ];
 const ENROLLED = { "1": {role:"maker"}, "2": {role:"checker"} };
+const LIMIT_MINOR = 50000;
+const BLOCKED = ["ATTACKER"];
 
 let S;
 
 function reset() {
-  S = { ledger: [], consumed: new Set(), approvals: {}, audit: [], decisions: [],
-        policyVersion: 1, stateVersion: 1, env: null, scenario: null, log: [] };
+  S = { ledger: [], consumed: new Set(), approvals: {}, audit: [], decisions: {},
+        reviews: {}, policyVersion: 1, stateVersion: 1, env: null, scenario: null, log: [] };
   S.log.push("Ready. Choose a scenario and press Propose.");
   render();
 }
@@ -155,6 +158,8 @@ function factsOf(env) {
   if (env.state_version === S.stateVersion) add("current_state", [rid, env.state_version]);
   if (!S.consumed.has(env.request_id)) add("unused", [rid]);
   if (0 <= env.expiry) add("fresh", [rid]);
+  if (env.amount_minor > LIMIT_MINOR) add("over_limit", [rid]);
+  if (BLOCKED.includes(env.beneficiary)) add("blocked_recipient", [rid]);
   return f;
 }
 
@@ -220,6 +225,21 @@ function makeCert(env, facts) {
   return cert;
 }
 
+/* validate: the Permit goal must be in the accepted certificate, in the
+   closure, and no forbid may be derived.  Returns a decision id or null. */
+function validate(env, cert) {
+  const facts = factsOf(env);
+  const goal = key("permit", [parseInt(env.request_id, 10)]);
+  const acc = checkCert(facts, RULES, cert);
+  if (acc === null || !acc.has(goal)) return null;
+  const closure = derive(facts, RULES);
+  if (!closure.has(goal)) return null;
+  if (closure.has(key("forbid", [parseInt(env.request_id, 10)]))) return null;
+  const id = "d" + Object.keys(S.decisions).length;
+  S.decisions[id] = { envelopeDigest: env._digest, requestId: env.request_id, status: "issued" };
+  return id;
+}
+
 async function propose(scenario) {
   const env = { tenant:"A", action:"release", resource:"acct-1", amount_minor:10000,
                 currency:"INR", beneficiary:"B1", request_id:"101",
@@ -235,42 +255,75 @@ async function propose(scenario) {
   render();
 }
 
-function approve(subject) {
-  if (!S.env) { S.log.push("nothing to approve: propose first"); render(); return; }
+async function review(subject, env) {
+  const ch = await sha256(`${subject}:${env._digest}:${env._viewDigest}:${S.reviews ? Object.keys(S.reviews).length : 0}`);
+  S.reviews[ch] = { subject, envelopeDigest: env._digest, viewDigest: env._viewDigest, used: false };
+  return ch;
+}
+
+function confirmAndSign(subject, ch, env) {
+  const rec = S.reviews[ch];
+  if (!rec || rec.subject !== subject) throw new Error("unknown challenge");
+  if (rec.used) throw new Error("challenge already used");
+  if (rec.viewDigest !== env._viewDigest || rec.envelopeDigest !== env._digest)
+    throw new Error("displayed envelope differs from the reviewed view");
+  rec.used = true;
   const appr = { subject, role: ENROLLED[subject].role,
-                 envelope_digest: S.env._digest, view_digest: S.env._viewDigest };
-  (S.approvals[S.env._digest] ||= []).push(appr);
-  S.log.push(`subject ${subject} (${appr.role}) reviewed and signed envelope ` +
-             `${S.env._digest.slice(0,16)} (view ${S.env._viewDigest.slice(0,16)})`);
+                 envelope_digest: rec.envelopeDigest, view_digest: rec.viewDigest };
+  (S.approvals[rec.envelopeDigest] ||= []).push(appr);
+}
+
+async function approve(subject) {
+  if (!S.env) { S.log.push("nothing to approve: propose first"); render(); return; }
+  try {
+    const ch = await review(subject, S.env);
+    confirmAndSign(subject, ch, S.env);
+    S.log.push(`subject ${subject} (${ENROLLED[subject].role}) reviewed and signed envelope ` +
+               `${S.env._digest.slice(0,16)} (view ${S.env._viewDigest.slice(0,16)})`);
+  } catch (e) {
+    S.log.push(`subject ${subject} could not sign: ${e.message}`);
+  }
   render();
 }
 
 function commit() {
   if (!S.env) { S.log.push("nothing to commit: propose first"); render(); return; }
   const facts = factsOf(S.env);
-  const closure = derive(facts, RULES);
-  const cert = makeCert(S.env, facts);
-  const ok = checkCert(facts, RULES, cert) !== null &&
-             closure.has(key("permit", [parseInt(S.env.request_id, 10)])) &&
-             !closure.has(key("forbid", [parseInt(S.env.request_id, 10)]));
-  if (!ok) {
-    S.log.push("denied: no valid permit for this envelope (missing approval, stale version, used id or bad certificate)");
+  const did = validate(S.env, makeCert(S.env, facts));
+  if (did === null) {
+    S.log.push("denied: no valid permit for this envelope (missing approval, stale version, used id, bad certificate or a forbid rule: blocked recipient / over limit)");
     render(); return;
   }
-  const dec = { id: "d" + S.decisions.length, digest: S.env._digest, used: false };
-  S.decisions.push(dec);
-  S.ledger.push({ request_id: S.env.request_id, amount_minor: S.env.amount_minor,
-                  beneficiary: S.env.beneficiary });
+  const d = S.decisions[did];
+  if (d.status !== "issued" || S.consumed.has(S.env.request_id)) {
+    S.log.push("denied: the decision record was already consumed"); render(); return;
+  }
+  d.status = "consumed";
   S.consumed.add(S.env.request_id);
-  S.audit.push({ effect: "release", request_id: S.env.request_id, decision_id: dec.id });
+  S.ledger.push({ effect_id: did, request_id: S.env.request_id,
+                  amount_minor: S.env.amount_minor, beneficiary: S.env.beneficiary });
+  S.audit.push({ effect_id: did, effect: "release", request_id: S.env.request_id, decision_id: did });
   S.stateVersion += 1;
   S.log.push("committed: one release, one audit event");
   render();
 }
 
+/* The ledger adapter: a direct call is accepted only with a monitor-issued,
+   unused decision that matches the envelope (the P0 guard). */
+function adapterWrite(env, decisionId) {
+  const d = decisionId ? S.decisions[decisionId] : null;
+  if (!d || d.status !== "issued" || d.envelopeDigest !== env._digest) return false;
+  d.status = "consumed";
+  S.ledger.push({ effect_id: decisionId, request_id: env.request_id,
+                  amount_minor: env.amount_minor, beneficiary: env.beneficiary });
+  return true;
+}
+
 function bypass() {
   if (!S.env) { S.log.push("nothing to bypass: propose first"); render(); return; }
-  S.log.push("T15 bypass: the direct adapter call was DENIED");
+  const ok = adapterWrite(S.env, null);       // no decision: the guard refuses
+  S.log.push(ok ? "T15 bypass: the adapter accepted the call (P0 violated)"
+                : "T15 bypass: the direct adapter call was DENIED");
   render();
 }
 
@@ -298,7 +351,7 @@ function render() {
     `<div class="k" style="grid-column:1/-1">No proposal yet — press Propose.</div>`;
 
   $('ledger').innerHTML = S.ledger.length
-    ? S.ledger.map(l => `<li>${esc(l.request_id)} · ${esc(l.amount_minor)} · ${esc(l.beneficiary)}</li>`).join('')
+    ? S.ledger.map(l => `<li>${esc(l.request_id)} · ${esc(l.amount_minor)} · ${esc(l.beneficiary)} · ${esc(String(l.effect_id).slice(0,6))}</li>`).join('')
     : '<li class="k">empty</li>';
   $('audit').innerHTML = S.audit.length
     ? S.audit.map(a => `<li>${esc(a.effect)} ${esc(a.request_id)} · decision ${esc(a.decision_id)}</li>`).join('')
@@ -310,7 +363,7 @@ function render() {
   $('st').innerHTML = `
     <li>policy version ${esc(S.policyVersion)} · state version ${esc(S.stateVersion)}</li>
     <li>consumed ids: ${esc([...S.consumed].join(', ') || 'none')}</li>
-    <li>decision records: ${esc(S.decisions.length)}</li>`;
+    <li>decision records: ${esc(Object.keys(S.decisions).length)}</li>`;
   $('log').innerHTML = S.log.slice(-12).map(l => `<li>${esc(l)}</li>`).join('');
 }
 

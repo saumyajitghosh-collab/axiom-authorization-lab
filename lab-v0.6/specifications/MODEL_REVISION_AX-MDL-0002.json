@@ -1,0 +1,41 @@
+{
+  "assumptions": [
+    "A04",
+    "A06",
+    "A11"
+  ],
+  "created_utc": "2026-12-27T15:10:00+00:00",
+  "evidence": [
+    "experiments/evidence/AX-MDL-0002/cr_reproduction.txt",
+    "experiments/evidence/AX-MDL-0002/prototype_run.txt",
+    "experiments/evidence/AX-MDL-0002/MANIFEST.json"
+  ],
+  "id": "AX-MDL-0002",
+  "inputs_sha256": {
+    "experiments/prototype/axiom_monitor.py": "65d25b85fbb06dc8271e04817686b452e0cd626122bba2433ffbac5c8a6a12b3",
+    "experiments/prototype/policy.py": "d4aad2cf70fcc5ea2968706e6fe0c6c46fb78d5256593f3ee50a2bfa94896868",
+    "experiments/prototype/run_tests.py": "aeaaed4c32347b3417fe182307b72aaaf92ff66f1b9a62419fd29a9bb2d453fa",
+    "specifications/POLICY_LOGIC.md": "d20950e792a9ecdf1dab3497616e7686174245d65e58c92b7775e94513e57cc8",
+    "specifications/PROPERTIES.md": "22921484ab29965624c49f8c800afd68056ae096d6ebe408be6076aa3c8c9df6"
+  },
+  "manifest_hash_rule": "UTF-8 JSON inputs_sha256 object, sort keys, compact separators, excluding this metadata file",
+  "manifest_sha256": "e86d9cd5ad91ae7941939e854529174bfc9e4fa6083a70bb0017ab7b73ceafd0",
+  "owner_role": "formal model author (not assigned)",
+  "parent": "AX-MDL-0001",
+  "properties": [
+    "P0",
+    "P1",
+    "P2a",
+    "P3",
+    "P4",
+    "P8",
+    "P-SOUND (unchanged)"
+  ],
+  "review_status": "pending",
+  "scope": "Hardened synthetic reference monitor (v0.6): closes review counterexamples CR01-CR06 and adds trusted-policy forbid facts. Prototype-level evidence only; the Lean P-SOUND model of AX-MDL-0001 is unchanged and not extended here.",
+  "status": "allocated",
+  "toolchain": {
+    "pinned": false,
+    "python": "3.12.16"
+  }
+}

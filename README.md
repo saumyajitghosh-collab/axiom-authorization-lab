@@ -12,7 +12,7 @@ policy proof. A direct attempt to write the ledger is denied.
 > Research prototype. Synthetic data only. No real funds, no real credentials,
 > no security claim. Nothing here has been through an independent review.
 
-**Live demo (static, runs in your browser):** https://saumyajitghosh-collab.github.io/axiom-authorization-lab/
+**Live demo v0.6 (static, runs in your browser):** https://saumyajitghosh-collab.github.io/axiom-authorization-lab/
 
 ## Run it
 
@@ -68,8 +68,9 @@ lean lab/proofs/lean/Axiom/Policy.lean
 |---|---|
 | `app/axiom_app/` | the app: policy checker, monitor, scripted proposer, CLI, local server |
 | `app/static/index.html` | the one-page web demo |
-| `app/tests/` | 15 unit tests (monitor controls, demo flow, HTTP API) |
-| `lab/` | the AXIOM research workspace: charter, specifications, threat model, properties, Lean model, evidence |
+| `app/tests/` | 23 unit tests (monitor controls, CR01–CR06 regressions, demo flow, HTTP API) |
+| `lab/` | the AXIOM v0.5 research workspace: charter, specifications, threat model, properties, Lean model, evidence |
+| `lab-v0.6/` | successor v0.6 (AX-MDL-0002): hardened monitor closing review counterexamples CR01–CR06, 37 prototype checks, Gate Symphony prior-art addendum |
 | `lab/proofs/lean/Axiom/Policy.lean` | Lean model of the policy fragment and proof of P-SOUND |
 | `lab/specifications/` | A01–A12 assumptions, P0–P8 properties, O1–O8 observations, transition and sink inventories |
 | `lab/experiments/evidence/` | recorded run outputs and manifests |
@@ -80,8 +81,9 @@ Start with `lab/SUCCESSOR_v0.5.md` and `lab/README.md` for the research side.
 ## Status and limits
 
 - **What is checked:** `check_sound` in Lean 4.37.1 (axioms: propext,
-  Classical.choice, Quot.sound; no `sorry`), and 15 unit tests on the
-  prototype.
+  Classical.choice, Quot.sound; no `sorry`), 23 unit tests on the app and 37
+  checks on the v0.6 prototype (including one regression per review
+  counterexample CR01–CR06).
 - **What is only tested:** the Python monitor. It is not proved to refine the
   Lean model.
 - **What is not done:** the state-machine theorems P0–P8, the forbid-closure

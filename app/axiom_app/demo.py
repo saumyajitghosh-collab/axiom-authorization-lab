@@ -69,8 +69,8 @@ class Demo:
             self._say("nothing to approve: propose first")
             return self.state()
         try:
-            rv = self.monitor.review(subject, self.env)
-            self.monitor.confirm_and_sign(subject, rv, self.env)
+            challenge = self.monitor.review(subject, self.env)
+            self.monitor.confirm_and_sign(subject, challenge, self.env)
             self._say(f"subject {subject} ({self.monitor.enrolled[subject]['role']}) "
                       f"reviewed and signed envelope {digest(self.env)[:16]} "
                       f"(view {view_digest(self.env)[:16]})")
@@ -83,12 +83,13 @@ class Demo:
             self._say("nothing to commit: propose first")
             return self.state()
         cert = make_cert(self.monitor, self.env)
-        decision = self.monitor.validate(self.env, cert)
-        if decision is None:
+        decision_id = self.monitor.validate(self.env, cert)
+        if decision_id is None:
             self._say("denied: no valid permit for this envelope "
-                      "(missing approval, stale version, used id or bad certificate)")
+                      "(missing approval, stale version, used id, bad certificate "
+                      "or a forbid rule: blocked recipient / over limit)")
             return self.state()
-        ok = self.monitor.commit(self.env, cert, decision)
+        ok = self.monitor.commit(self.env, cert, decision_id)
         self._say("committed: one release, one audit event" if ok
                   else "denied: the decision record was not usable")
         return self.state()
