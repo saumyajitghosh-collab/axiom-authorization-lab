@@ -1,0 +1,56 @@
+{
+  "run_id": "AX-MDL-0001-2026-12-27-01",
+  "utc_date": "2026-12-27",
+  "model_revision": "AX-MDL-0001",
+  "parent": "AX-MDL-0000",
+  "environment": {
+    "os": "Debian 12 x86_64",
+    "lean": "4.37.1, commit 6be762c4573d467cf3159beda61a8e74cc269a36",
+    "lean_archive_sha256": "dd354d8f12414de3ca9c53290c70c38f4272bd6d6c9b659da24fd3438873bea1",
+    "python": "3.12.16",
+    "note": "run with `ulimit -v unlimited`; the sandbox virtual-memory limit (1.5 GB) prevented Lean from creating its worker threads"
+  },
+  "runs": [
+    {
+      "id": "R1",
+      "what": "Lean model compile and axiom audit",
+      "command": "lean proofs/lean/Axiom/Policy.lean",
+      "cwd": "repository root",
+      "exit_code": 0,
+      "output": "lean_check.txt",
+      "output_sha256": "fe0e3e10444593c1a9a90dd012f4181de368dd6630e3249962b4d03b75cc654a",
+      "result": "compiled; #print axioms shows [propext, Classical.choice, Quot.sound]; no sorryAx; no sorry in the file",
+      "evidence_tier": "machine-checked-model (P-SOUND, theorem check_sound / checkPermit_sound)"
+    },
+    {
+      "id": "R2",
+      "what": "prototype reference monitor test suite",
+      "command": "python3 run_tests.py",
+      "cwd": "experiments/prototype",
+      "exit_code": 0,
+      "output": "prototype_run.txt",
+      "output_sha256": "35231313f1995124d1c4e666ff4f2d4380b8b983eef6861d9863448ba28a127b",
+      "result": "21/21 checks passed",
+      "evidence_tier": "implementation-tested (prototype only; not refined)"
+    }
+  ],
+  "negative_controls": [
+    "T15 bypass denied (guarded)",
+    "M-P0-01 guard-removal mutant produces an effect with no decision and P0 is violated",
+    "M-P0-02 renamed route effect still found by state-delta enumeration",
+    "P1 certificate without checker fact rejected",
+    "P2 same subject twice: no permit",
+    "P3 replay rejected",
+    "P4 stale policy rejected",
+    "P8 tampered envelope cannot be confirmed"
+  ],
+  "positive_control": "P7: two distinct enrolled subjects, valid certificate, one commit, one audit event",
+  "not_claimed": [
+    "P0-P8 state-machine theorems",
+    "forbid-closure completeness",
+    "TLA+ concurrency checks",
+    "refinement from prototype to model",
+    "any cryptographic claim"
+  ],
+  "review_status": "pending"
+}

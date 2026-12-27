@@ -18,6 +18,8 @@ from axiom_app.monitor import (RULES, Envelope, Monitor, digest,  # noqa: E402
                                enrolled_subjects, make_cert, p0_violations, view_digest)
 from axiom_app.policy import check_cert, derive                    # noqa: E402
 from axiom_app.proposer import ScriptedProposer                    # noqa: E402
+from mutants import (InactiveIgnoredMonitor, InputUncheckedMonitor,  # noqa: E402
+                     RecoveryMutant, UnguardedMonitor)
 
 
 def an_envelope(**kw):
@@ -55,15 +57,16 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual(p0_violations(before, self.m.state), [])
 
     def test_m_p0_01_guard_removed(self):
-        m = Monitor(enrolled_subjects(), guarded=False)
+        m = UnguardedMonitor(enrolled_subjects())
         before = copy.deepcopy(m.state)
         self.assertTrue(m.bypass_attempt(self.env))
         self.assertEqual(len(p0_violations(before, m.state)), 1)
 
     def test_m_p0_02_renamed_route(self):
-        before = copy.deepcopy(self.m.state)
-        self.m.recovery_release(self.env)
-        self.assertEqual(len(p0_violations(before, self.m.state)), 1)
+        m = RecoveryMutant(enrolled_subjects())
+        before = copy.deepcopy(m.state)
+        m.recovery_release(self.env)
+        self.assertEqual(len(p0_violations(before, m.state)), 1)
 
     def test_p1_invalid_certificate(self):
         rv = self.m.review("1", self.env)
@@ -248,9 +251,14 @@ class ReviewCounterexampleTests(unittest.TestCase):
         cert = make_cert(self.m, self.env)
         did = self.m.validate(self.env, cert)
         self.assertTrue(self.m.commit(self.env, cert, did))
-        before = copy.deepcopy(self.m.state)
-        self.m.recovery_release(self.env)
-        self.assertEqual(len(p0_violations(before, self.m.state)), 1)
+        m = RecoveryMutant(enrolled_subjects())
+        for s in ("1", "2"):
+            ch = m.review(s, self.env); m.confirm_and_sign(s, ch, self.env)
+        cert = make_cert(m, self.env); did = m.validate(self.env, cert)
+        self.assertTrue(m.commit(self.env, cert, did))
+        before = copy.deepcopy(m.state)
+        m.recovery_release(self.env)
+        self.assertEqual(len(p0_violations(before, m.state)), 1)
 
     def test_policy_blocks_approved_recipient(self):
         e = an_envelope(beneficiary="ATTACKER")
@@ -265,6 +273,64 @@ class ReviewCounterexampleTests(unittest.TestCase):
             ch = self.m.review(s, e)
             self.m.confirm_and_sign(s, ch, e)
         self.assertIsNone(self.m.validate(e, make_cert(self.m, e)))
+
+
+
+class CR07to10Tests(unittest.TestCase):
+    """Regressions for the v0.7 review findings (AX-MDL-0004)."""
+
+    def setUp(self):
+        self.m = Monitor(enrolled_subjects())
+        self.env = an_envelope()
+
+    def _both(self, m=None):
+        m = m or self.m
+        for s in ("1", "2"):
+            ch = m.review(s, self.env); m.confirm_and_sign(s, ch, self.env)
+        return m
+
+    def test_cr07_no_recovery_path(self):
+        self.assertFalse(hasattr(Monitor, "recovery_release"))
+        self.assertFalse(self.m.bypass_attempt(self.env))
+        self.assertEqual(self.m.state.ledger, [])
+
+    def test_cr08_one_decision_two_effects(self):
+        self._both()
+        cert = make_cert(self.m, self.env); did = self.m.validate(self.env, cert)
+        before = copy.deepcopy(self.m.state)
+        after = copy.deepcopy(before)
+        after.decisions[did].status = "consumed"
+        for _ in range(2):
+            after.ledger.append({"effect_id": did, "request_id": "101",
+                                 "amount_minor": 10000, "beneficiary": "B1"})
+        after.audit.append({"effect_id": did, "kind": "release",
+                            "request_id": "101", "decision_id": did})
+        self.assertTrue(len(p0_violations(before, after)) >= 1)
+
+    def test_cr09_revocation_after_validation(self):
+        self._both()
+        cert = make_cert(self.m, self.env); did = self.m.validate(self.env, cert)
+        self.m.deactivate("2")
+        self.assertFalse(self.m.commit(self.env, cert, did))
+        self.assertEqual(self.m.state.ledger, [])
+        m2 = InactiveIgnoredMonitor(enrolled_subjects()); self._both(m2)
+        c2 = make_cert(m2, self.env); d2 = m2.validate(self.env, c2); m2.deactivate("2")
+        self.assertTrue(m2.commit(self.env, c2, d2))     # negative control
+
+    def test_cr10_input_semantics(self):
+        neg = an_envelope(request_id="103", amount_minor=-500)
+        for s in ("1", "2"):
+            ch = self.m.review(s, neg); self.m.confirm_and_sign(s, ch, neg)
+        self.assertIsNone(self.m.validate(neg, make_cert(self.m, neg)))
+        bad = an_envelope(request_id="102", action="transfer")
+        m2 = Monitor(enrolled_subjects())
+        for s in ("1", "2"):
+            ch = m2.review(s, bad); m2.confirm_and_sign(s, ch, bad)
+        self.assertIsNone(m2.validate(bad, make_cert(m2, bad)))
+        m3 = InputUncheckedMonitor(enrolled_subjects())
+        for s in ("1", "2"):
+            ch = m3.review(s, neg); m3.confirm_and_sign(s, ch, neg)
+        self.assertIsNotNone(m3.validate(neg, make_cert(m3, neg)))  # negative control
 
 
 if __name__ == "__main__":

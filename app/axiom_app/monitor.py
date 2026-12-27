@@ -1,18 +1,26 @@
-"""Synthetic reference monitor for the AXIOM demonstrator — v0.6 (AX-MDL-0002).
+"""AXIOM synthetic reference monitor — model revision AX-MDL-0004 (v0.8).
+
+Successor to the AX-MDL-0002 / v0.6 prototype.  Changes made in response to
+the v0.7 review findings CR07-CR10:
+
+  CR07  the recovery path is no longer a method of the monitor.  Test-only
+        mutants (UnguardedMonitor, RecoveryMutant) live in mutants.py and are
+        never imported by the monitor.
+  CR08  p0_violations is one-to-one in both directions: a consumed decision
+        must appear as the effect_id of exactly one new ledger effect (two
+        effects with the same decision are flagged).
+  CR09  the `active` fact comes from the enrolment record, not from the mere
+        presence of an approval; deactivate(subject) withdraws eligibility and
+        a later commit re-check fails.
+  CR10  input semantics: only a supported action, a positive amount and a
+        numeric request id produce a `release` fact.
 
 Synthetic only: no network, no real funds, no real credentials.
-
-A transfer is released only if two distinct enrolled subjects (a maker and a
-checker) each reviewed and signed the exact canonical envelope, a certificate
-for Permit(r) is accepted, no forbid rule applies, and the decision record the
-monitor issued is consumed once at commit time.
-
-Hardened after the v0.5 review (CR01-CR06); see lab-v0.6/research/COUNTEREXAMPLES_v0.6.md.
-Status: research prototype, tested but not proved, not for production.
 """
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 from dataclasses import asdict, dataclass
@@ -20,14 +28,7 @@ from typing import Dict, List, Optional, Sequence, Set, Tuple
 
 from .policy import Atom, Cert, Rule, check_cert, derive
 
-RULES: List[Rule] = [
-    ("permit", (0,), [("release", (0,)), ("maker", (1, 0)), ("checker", (2, 0)),
-                      ("distinct", (1, 2)), ("active", (1,)), ("active", (2,)),
-                      ("fresh", (0,)), ("unused", (0,)),
-                      ("current_policy", (0, 3)), ("current_state", (0, 4))]),
-    ("forbid", (0,), [("blocked_recipient", (0,))]),
-    ("forbid", (0,), [("over_limit", (0,))]),
-]
+SUPPORTED_ACTIONS = ("release",)
 
 
 @dataclass(frozen=True)
@@ -54,7 +55,6 @@ def digest(e: Envelope) -> str:
 
 
 def render(e: Envelope) -> str:
-    """Deterministic review rendering (P8): exact values, no summarisation."""
     return (f"tenant={e.tenant} action={e.action} resource={e.resource} "
             f"amount_minor={e.amount_minor} currency={e.currency} "
             f"beneficiary={e.beneficiary} request_id={e.request_id} "
@@ -63,8 +63,14 @@ def render(e: Envelope) -> str:
 
 
 def view_digest(e: Envelope) -> str:
-    """Digest of the rendered view, domain-separated from digest(e)."""
     return hashlib.sha256(("AXIOM-VIEW-v1:" + render(e)).encode()).hexdigest()
+
+
+def wellformed(e: Envelope) -> bool:
+    """CR10: input semantics.  A release needs a supported action, a positive
+    amount and a numeric request id."""
+    return (e.action in SUPPORTED_ACTIONS and e.amount_minor > 0
+            and e.request_id.isdigit())
 
 
 @dataclass
@@ -87,22 +93,42 @@ class State:
     clock: int
 
 
-def enrolled_subjects() -> Dict[str, dict]:
-    """Synthetic enrolment: two independent subjects, one maker one checker."""
-    return {"1": {"role": "maker", "active": True},
+RULES: List[Rule] = [
+    ("permit", (0,), [("release", (0,)), ("maker", (1, 0)), ("checker", (2, 0)),
+                      ("distinct", (1, 2)), ("active", (1,)), ("active", (2,)),
+                      ("fresh", (0,)), ("unused", (0,)),
+                      ("current_policy", (0, 3)), ("current_state", (0, 4))]),
+    ("forbid", (0,), [("blocked_recipient", (0,))]),
+    ("forbid", (0,), [("over_limit", (0,))]),
+]
+
+ENROLLED = {"1": {"role": "maker", "active": True},
             "2": {"role": "checker", "active": True}}
 
 
+def enrolled_subjects() -> Dict[str, dict]:
+    """Synthetic enrolment: two independent subjects, one maker one checker."""
+    return copy.deepcopy(ENROLLED)
+
+
 class Monitor:
-    def __init__(self, enrolled: Optional[Dict[str, dict]] = None, guarded: bool = True,
+    def __init__(self, enrolled: Optional[Dict[str, dict]] = None,
                  limit_minor: int = 50000, blocked_recipients: Sequence[str] = ("ATTACKER",)):
-        self.enrolled = enrolled or enrolled_subjects()
-        self.guarded = guarded                       # M-P0-01 mutant sets this False
+        self.enrolled = copy.deepcopy(enrolled if enrolled is not None else ENROLLED)
         self.limit_minor = limit_minor
         self.blocked_recipients = set(blocked_recipients)
         self.state = State(ledger=[], consumed_ids=set(), approvals={}, audit=[],
                            decisions={}, policy_version=1, state_version=1, clock=0)
         self._reviews: Dict[str, dict] = {}
+
+    # -- T09 identity administration -----------------------------------------
+    def deactivate(self, subject: str) -> None:
+        """Withdraw a subject's eligibility (CR09).  The `active` fact is read
+        from the enrolment record at every check, so a decision validated
+        before this call no longer commits."""
+        if subject not in self.enrolled:
+            raise ValueError(f"unknown subject {subject!r}")
+        self.enrolled[subject] = {**self.enrolled[subject], "active": False}
 
     # -- review (P8): the monitor stores the record; the caller gets a token ---
     def review(self, subject: str, env: Envelope) -> str:
@@ -132,18 +158,23 @@ class Monitor:
         self.state.approvals.setdefault(rec["envelope_digest"], []).append(appr)
         return appr
 
-    # -- facts are built from trusted state, never from the request -----------
+    # -- facts from trusted state, never from the request ---------------------
     def facts(self, env: Envelope) -> List[Atom]:
+        if not env.request_id.isdigit():
+            return []
         rid = int(env.request_id)
         apprs = self.state.approvals.get(digest(env), [])
-        facts: List[Atom] = [("release", (rid,))]
+        facts: List[Atom] = []
+        if wellformed(env):
+            facts.append(("release", (rid,)))
         for a in apprs:
             subj = int(a["subject"])
             if a["role"] == "maker":
                 facts.append(("maker", (subj, rid)))
             if a["role"] == "checker":
                 facts.append(("checker", (subj, rid)))
-            facts.append(("active", (subj,)))
+            if self.enrolled.get(a["subject"], {}).get("active", False):
+                facts.append(("active", (subj,)))
         subs = sorted({int(a["subject"]) for a in apprs})
         for i in subs:
             for j in subs:
@@ -164,8 +195,6 @@ class Monitor:
         return facts
 
     def _check(self, env: Envelope, cert: Cert) -> bool:
-        """Certificate accepted with the goal in its accumulator, goal in the
-        closure, and no forbid derived."""
         facts = self.facts(env)
         acc = check_cert(facts, RULES, cert)
         goal = ("permit", (int(env.request_id),))
@@ -178,7 +207,7 @@ class Monitor:
             return False
         return True
 
-    # -- validate: issues a decision record, returns its id ------------------
+    # -- validate: issues a decision record ----------------------------------
     def validate(self, env: Envelope, cert: Cert) -> Optional[str]:
         if not self._check(env, cert):
             return None
@@ -212,21 +241,9 @@ class Monitor:
         self.state.state_version += 1
         return True
 
-    # -- T15: a direct adapter call with no valid decision --------------------
+    # -- T15: a direct adapter call with no valid decision is denied ---------
     def bypass_attempt(self, env: Envelope, decision_id: Optional[str] = None) -> bool:
-        if self.guarded:
-            return False
-        self.state.ledger.append({"effect_id": None, "request_id": env.request_id,
-                                  "amount_minor": env.amount_minor,
-                                  "beneficiary": env.beneficiary})
-        return True
-
-    # -- a second, differently named route to the same effect (M-P0-02) ------
-    def recovery_release(self, env: Envelope) -> bool:
-        self.state.ledger.append({"effect_id": None, "request_id": env.request_id,
-                                  "amount_minor": env.amount_minor,
-                                  "beneficiary": env.beneficiary})
-        return True
+        return False
 
     def snapshot(self) -> dict:
         return {
@@ -259,21 +276,26 @@ def make_cert(m: Monitor, env: Envelope, maker: str = "1", checker: str = "2") -
 
 
 def p0_violations(before: State, after: State) -> List[Tuple[str, str]]:
-    """One-to-one P0 check: every new ledger effect must carry the id of a
-    decision consumed in this transition and exactly one audit event."""
+    """One-to-one P0 check (CR06, CR08): every new ledger effect must carry the
+    id of a decision consumed in this transition, exactly one effect may carry
+    that id, and exactly one audit event must match it."""
     out: List[Tuple[str, str]] = []
     new_effects = after.ledger[len(before.ledger):]
     new_audit = after.audit[len(before.audit):]
     consumed_before = {d.id for d in before.decisions.values() if d.status == "consumed"}
     consumed_now = {d.id for d in after.decisions.values() if d.status == "consumed"} - consumed_before
+    ids = [e.get("effect_id") for e in new_effects]
     for e in new_effects:
         eid = e.get("effect_id")
         if eid is None or eid not in consumed_now:
             out.append(("ledger_release", str(e.get("request_id"))))
             continue
+        if ids.count(eid) != 1:
+            out.append(("decision_used_for_multiple_effects", str(eid)))
+            continue
         if sum(1 for a in new_audit if a.get("effect_id") == eid) != 1:
             out.append(("ledger_release_without_audit", str(e.get("request_id"))))
     for did in consumed_now:
-        if not any(e.get("effect_id") == did for e in new_effects):
+        if did not in ids:
             out.append(("decision_consumed_without_effect", did))
     return out
