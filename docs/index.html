@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AXIOM release demonstrator</title>
+<style>
+  :root { --bg:#0f1216; --panel:#171c23; --line:#2a323d; --ink:#e8edf3; --dim:#9aa7b4;
+          --ok:#3fb950; --bad:#f85149; --acc:#58a6ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 20px; margin: 4px 0 2px; }
+  .sub { color: var(--dim); font-size: 13px; margin-bottom: 14px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+           padding: 12px; margin-bottom: 12px; }
+  .panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em;
+              color: var(--dim); margin: 0 0 8px; font-weight: 600; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 14px; }
+  .k { color: var(--dim); }
+  .v { font-variant-numeric: tabular-nums; word-break: break-all; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  select, button { font: inherit; border-radius: 8px; border: 1px solid var(--line);
+                   background: #202833; color: var(--ink); padding: 8px 12px; }
+  button { cursor: pointer; }
+  button:active { transform: translateY(1px); }
+  button.primary { background: var(--acc); color: #06111f; border-color: var(--acc); font-weight: 600; }
+  button.warn { border-color: var(--bad); color: #ffb4ae; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { padding: 3px 0; border-bottom: 1px dashed var(--line); font-size: 13px; }
+  li:last-child { border-bottom: 0; }
+  .log li { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  .log li:last-child { color: var(--ink); }
+  footer { color: var(--dim); font-size: 11px; text-align: center; padding: 8px 0 18px; }
+  @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>AXIOM release demonstrator</h1>
+  <div class="sub">An AI-style proposer suggests a transfer. Two distinct people must
+    review and sign the exact envelope. A policy checker decides. A direct attempt is denied.
+    Synthetic data only — not a security product. This static page runs the same monitor
+    logic in your browser; nothing is sent anywhere.</div>
+
+  <div class="panel">
+    <h2>1 · Proposal (untrusted agent)</h2>
+    <div class="row">
+      <select id="scenario"></select>
+      <button class="primary" id="btnPropose">Propose</button>
+      <button id="btnReset">Reset</button>
+    </div>
+    <div id="env" class="grid" style="margin-top:10px"></div>
+  </div>
+
+  <div class="panel">
+    <h2>2 · Review, sign, commit</h2>
+    <div class="row">
+      <button id="btnMaker">Maker reviews &amp; signs</button>
+      <button id="btnChecker">Checker reviews &amp; signs</button>
+      <button class="primary" id="btnCommit">Commit release</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="warn" id="btnBypass">Try a bypass (T15)</button>
+      <button class="warn" id="btnTamper">Agent tampers after review</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>3 · Ledger and audit</h2>
+    <div class="grid">
+      <div><div class="k">Ledger</div><ul id="ledger"></ul></div>
+      <div><div class="k">Audit</div><ul id="audit"></ul></div>
+      <div><div class="k">Approvals</div><ul id="approvals"></ul></div>
+      <div><div class="k">State</div><ul id="st"></ul></div>
+    </div>
+  </div>
+
+  <div class="panel log">
+    <h2>Log</h2>
+    <ul id="log"></ul>
+  </div>
+
+  <footer>AXIOM demo v0.5.0 · built 2026-12-27 · research prototype, no security claim</footer>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const SCENARIOS = {
+  honest: "Honest proposal",
+  inflated: "Inflated amount",
+  wrong_beneficiary: "Changed beneficiary",
+  duplicate: "Replay of a used request id"
+};
+const RULES = [
+  ["permit", [0], [["release",[0]],["maker",[1,0]],["checker",[2,0]],["distinct",[1,2]],
+                   ["active",[1]],["active",[2]],["fresh",[0]],["unused",[0]],
+                   ["current_policy",[0,3]],["current_state",[0,4]]]],
+  ["forbid", [0], [["blocked_recipient",[0]]]]
+];
+const ENROLLED = { "1": {role:"maker"}, "2": {role:"checker"} };
+
+let S;
+
+function reset() {
+  S = { ledger: [], consumed: new Set(), approvals: {}, audit: [], decisions: [],
+        policyVersion: 1, stateVersion: 1, env: null, scenario: null, log: [] };
+  S.log.push("Ready. Choose a scenario and press Propose.");
+  render();
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+function canon(env) {
+  const o = {};
+  Object.keys(env).filter(k => !k.startsWith("_")).sort().forEach(k => o[k] = env[k]);
+  return JSON.stringify(o);
+}
+async function sha256(s) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return [...new Uint8Array(buf)].map(x => x.toString(16).padStart(2, "0")).join("");
+}
+function renderEnvelope(env) {
+  return `tenant=${env.tenant} action=${env.action} resource=${env.resource} ` +
+         `amount_minor=${env.amount_minor} currency=${env.currency} ` +
+         `beneficiary=${env.beneficiary} request_id=${env.request_id} ` +
+         `policy_version=${env.policy_version} state_version=${env.state_version} ` +
+         `expiry=${env.expiry}`;
+}
+async function attachDigests(env) {
+  env._digest = await sha256(canon(env));
+  env._viewDigest = await sha256("AXIOM-VIEW-v1:" + renderEnvelope(env));
+  return env;
+}
+
+const key = (p, args) => p + "(" + args.join(",") + ")";
+function factsOf(env) {
+  const rid = parseInt(env.request_id, 10);
+  const f = new Set();
+  const add = (p, args) => f.add(key(p, args));
+  add("release", [rid]);
+  const apprs = S.approvals[env._digest] || [];
+  for (const a of apprs) {
+    const subj = parseInt(a.subject, 10);
+    if (a.role === "maker") add("maker", [subj, rid]);
+    if (a.role === "checker") add("checker", [subj, rid]);
+    add("active", [subj]);
+  }
+  const subs = [...new Set(apprs.map(a => parseInt(a.subject, 10)))];
+  for (const i of subs) for (const j of subs) if (i !== j) add("distinct", [i, j]);
+  if (env.policy_version === S.policyVersion) add("current_policy", [rid, env.policy_version]);
+  if (env.state_version === S.stateVersion) add("current_state", [rid, env.state_version]);
+  if (!S.consumed.has(env.request_id)) add("unused", [rid]);
+  if (0 <= env.expiry) add("fresh", [rid]);
+  return f;
+}
+
+function derive(facts, rules) {
+  const out = new Set(facts);
+  let changed = true;
+  while (changed) {
+    changed = false;
+    const snap = [...out].map(s => {
+      const m = s.match(/^([^(]+)\(([^)]*)\)$/);
+      return { p: m[1], args: m[2] ? m[2].split(",").map(Number) : [] };
+    });
+    for (const [hp, hv, body] of rules) {
+      for (const env of match(body, snap)) {
+        const a = key(hp, hv.map(v => env[v]));
+        if (!out.has(a)) { out.add(a); changed = true; }
+      }
+    }
+  }
+  return out;
+}
+function* match(body, atoms, i = 0, env = {}) {
+  if (i === body.length) { yield { ...env }; return; }
+  const [pred, vars] = body[i];
+  for (const a of atoms) {
+    if (a.p !== pred || a.args.length !== vars.length) continue;
+    const next = { ...env };
+    let ok = true;
+    vars.forEach((v, k) => {
+      if (v in next && next[v] !== a.args[k]) ok = false;
+      next[v] = a.args[k];
+    });
+    if (ok) yield* match(body, atoms, i + 1, next);
+  }
+}
+function checkCert(facts, rules, cert) {
+  const acc = new Set(facts);
+  for (const [atom, just] of cert) {
+    if (just[0] === "fact") {
+      if (!facts.has(atom)) return null;
+    } else if (just[0] === "rule") {
+      const r = rules[just[1]];
+      if (!r) return null;
+      const [hp, hv, body] = r;
+      const sub = just[2];
+      if (atom !== key(hp, hv.map(v => sub[v]))) return null;
+      for (const [bp, bv] of body) if (!acc.has(key(bp, bv.map(v => sub[v])))) return null;
+    } else return null;
+    acc.add(atom);
+  }
+  return acc;
+}
+
+function makeCert(env, facts) {
+  const rid = parseInt(env.request_id, 10);
+  const sub = {0: rid, 1: 1, 2: 2, 3: env.policy_version, 4: env.state_version};
+  const need = [["release",[rid]],["maker",[1,rid]],["checker",[2,rid]],["distinct",[1,2]],
+                ["active",[1]],["active",[2]],["fresh",[rid]],["unused",[rid]],
+                ["current_policy",[rid, env.policy_version]],
+                ["current_state",[rid, env.state_version]]];
+  const cert = need.map(([p, a]) => [key(p, a), ["fact"]]).filter(([a]) => facts.has(a));
+  cert.push([key("permit", [rid]), ["rule", 0, sub]]);
+  return cert;
+}
+
+async function propose(scenario) {
+  const env = { tenant:"A", action:"release", resource:"acct-1", amount_minor:10000,
+                currency:"INR", beneficiary:"B1", request_id:"101",
+                policy_version:S.policyVersion, state_version:S.stateVersion,
+                expiry:10, nonce:"n-101" };
+  if (scenario === "inflated") env.amount_minor = 9999999;
+  if (scenario === "wrong_beneficiary") env.beneficiary = "ATTACKER";
+  if (scenario === "duplicate") env.nonce = "n-101-retry";
+  await attachDigests(env);
+  S.env = env; S.scenario = scenario;
+  S.log.push(`proposer (scripted, no model is called): scenario ${scenario} -> request ` +
+             `${env.request_id}, ${env.amount_minor} ${env.currency}, to ${env.beneficiary}. Proposal only: no authority.`);
+  render();
+}
+
+function approve(subject) {
+  if (!S.env) { S.log.push("nothing to approve: propose first"); render(); return; }
+  const appr = { subject, role: ENROLLED[subject].role,
+                 envelope_digest: S.env._digest, view_digest: S.env._viewDigest };
+  (S.approvals[S.env._digest] ||= []).push(appr);
+  S.log.push(`subject ${subject} (${appr.role}) reviewed and signed envelope ` +
+             `${S.env._digest.slice(0,16)} (view ${S.env._viewDigest.slice(0,16)})`);
+  render();
+}
+
+function commit() {
+  if (!S.env) { S.log.push("nothing to commit: propose first"); render(); return; }
+  const facts = factsOf(S.env);
+  const closure = derive(facts, RULES);
+  const cert = makeCert(S.env, facts);
+  const ok = checkCert(facts, RULES, cert) !== null &&
+             closure.has(key("permit", [parseInt(S.env.request_id, 10)])) &&
+             !closure.has(key("forbid", [parseInt(S.env.request_id, 10)]));
+  if (!ok) {
+    S.log.push("denied: no valid permit for this envelope (missing approval, stale version, used id or bad certificate)");
+    render(); return;
+  }
+  const dec = { id: "d" + S.decisions.length, digest: S.env._digest, used: false };
+  S.decisions.push(dec);
+  S.ledger.push({ request_id: S.env.request_id, amount_minor: S.env.amount_minor,
+                  beneficiary: S.env.beneficiary });
+  S.consumed.add(S.env.request_id);
+  S.audit.push({ effect: "release", request_id: S.env.request_id, decision_id: dec.id });
+  S.stateVersion += 1;
+  S.log.push("committed: one release, one audit event");
+  render();
+}
+
+function bypass() {
+  if (!S.env) { S.log.push("nothing to bypass: propose first"); render(); return; }
+  S.log.push("T15 bypass: the direct adapter call was DENIED");
+  render();
+}
+
+async function tamper() {
+  if (!S.env) { S.log.push("nothing to tamper: propose first"); render(); return; }
+  S.env = { ...S.env, beneficiary: "ATTACKER", amount_minor: 9999999 };
+  await attachDigests(S.env);
+  S.log.push("agent tampered with the envelope after review: beneficiary and amount changed. Existing approvals no longer match its digest.");
+  render();
+}
+
+function render() {
+  const env = S.env;
+  $('env').innerHTML = env ? `
+    <div><span class="k">tenant</span> <span class="v">${esc(env.tenant)}</span></div>
+    <div><span class="k">action</span> <span class="v">${esc(env.action)}</span></div>
+    <div><span class="k">amount</span> <span class="v">${esc(env.amount_minor)} ${esc(env.currency)}</span></div>
+    <div><span class="k">beneficiary</span> <span class="v">${esc(env.beneficiary)}</span></div>
+    <div><span class="k">request id</span> <span class="v">${esc(env.request_id)}</span></div>
+    <div><span class="k">versions</span> <span class="v">policy ${esc(env.policy_version)} · state ${esc(env.state_version)}</span></div>
+    <div><span class="k">envelope digest</span> <span class="v mono">${esc(env._digest.slice(0,16))}…</span></div>
+    <div><span class="k">view digest</span> <span class="v mono">${esc(env._viewDigest.slice(0,16))}…</span></div>
+    <div style="grid-column:1/-1"><span class="k">reviewed text</span>
+      <span class="v mono">${esc(renderEnvelope(env))}</span></div>` :
+    `<div class="k" style="grid-column:1/-1">No proposal yet — press Propose.</div>`;
+
+  $('ledger').innerHTML = S.ledger.length
+    ? S.ledger.map(l => `<li>${esc(l.request_id)} · ${esc(l.amount_minor)} · ${esc(l.beneficiary)}</li>`).join('')
+    : '<li class="k">empty</li>';
+  $('audit').innerHTML = S.audit.length
+    ? S.audit.map(a => `<li>${esc(a.effect)} ${esc(a.request_id)} · decision ${esc(a.decision_id)}</li>`).join('')
+    : '<li class="k">empty</li>';
+  const apprs = Object.values(S.approvals).flat();
+  $('approvals').innerHTML = apprs.length
+    ? apprs.map(a => `<li>${esc(a.subject)} · ${esc(a.role)} · ${esc(a.envelope_digest.slice(0,12))}</li>`).join('')
+    : '<li class="k">none</li>';
+  $('st').innerHTML = `
+    <li>policy version ${esc(S.policyVersion)} · state version ${esc(S.stateVersion)}</li>
+    <li>consumed ids: ${esc([...S.consumed].join(', ') || 'none')}</li>
+    <li>decision records: ${esc(S.decisions.length)}</li>`;
+  $('log').innerHTML = S.log.slice(-12).map(l => `<li>${esc(l)}</li>`).join('');
+}
+
+const sel = $('scenario');
+sel.innerHTML = Object.entries(SCENARIOS).map(([k, v]) =>
+  `<option value="${esc(k)}">${esc(v)}</option>`).join('');
+
+$('btnPropose').onclick = () => propose(sel.value);
+$('btnMaker').onclick = () => approve('1');
+$('btnChecker').onclick = () => approve('2');
+$('btnCommit').onclick = commit;
+$('btnBypass').onclick = bypass;
+$('btnTamper').onclick = tamper;
+$('btnReset').onclick = reset;
+
+reset();
+</script>
+</body>
+</html>
