@@ -1,0 +1,51 @@
+{
+  "run_id": "AX-MDL-0004-2026-12-27-01",
+  "utc_date": "2026-12-27",
+  "model_revision": "AX-MDL-0004",
+  "parent": "AX-MDL-0003",
+  "runs": [
+    {
+      "id": "R0",
+      "what": "reproduce CR07-CR10 against the frozen v0.7 prototype",
+      "command": "python3 lab-v0.8/experiments/evidence/AX-MDL-0004/cr_reproduce_v08.py  (imports lab-v0.7/experiments/prototype)",
+      "exit_code": 0,
+      "output": "experiments/evidence/AX-MDL-0004/cr_reproduction_v08.txt",
+      "output_sha256": "95bc153cf38b9fb3613e69b171a0f1532fd6d225cdc688bff1588a523d6590e8",
+      "result": "4/4 reproduced (vulnerable)"
+    },
+    {
+      "id": "R1",
+      "what": "v0.8 prototype suite: previous controls + CR07-CR10 with positive and negative controls",
+      "command": "python3 run_tests.py  (cwd experiments/prototype)",
+      "exit_code": 0,
+      "output": "experiments/evidence/AX-MDL-0004/prototype_run.txt",
+      "output_sha256": "70c1595a7e14c990d0de5b60159f1713f62f642de21f68215f383fa17694f693",
+      "result": "51/51 checks passed"
+    }
+  ],
+  "controls": {
+    "CR07": {
+      "positive": "Monitor has no recovery_release; bypass denied",
+      "negative": "RecoveryMutant (test-only) flagged by P0"
+    },
+    "CR08": {
+      "positive": "real commit passes one-to-one check",
+      "negative": "two effects on one decision flagged; v0.6 checker misses it"
+    },
+    "CR09": {
+      "positive": "active checker commits",
+      "negative": "InactiveIgnoredMonitor would commit after deactivate()"
+    },
+    "CR10": {
+      "positive": "normal request accepted",
+      "negative": "InputUncheckedMonitor would accept a negative amount"
+    }
+  },
+  "not_claimed": [
+    "machine-checked proof of the v0.8 monitor",
+    "refinement to the Lean model",
+    "P5, P6, P7, P8 proofs",
+    "independent review or gate sign-off"
+  ],
+  "review_status": "pending"
+}

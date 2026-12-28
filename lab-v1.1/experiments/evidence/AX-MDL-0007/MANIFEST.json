@@ -1,0 +1,25 @@
+{
+  "run_id": "AX-MDL-0007-2026-12-28-01",
+  "utc_date": "2026-12-28",
+  "model_revision": "AX-MDL-0007",
+  "parent": "AX-MDL-0006",
+  "runs": [
+    {
+      "id": "R1",
+      "what": "Lean: Policy (unchanged) then StateMachine v1.1",
+      "command": "LEAN_PATH=. lean Axiom/StateMachine.lean",
+      "exit_code": 0,
+      "output": "experiments/evidence/AX-MDL-0007/lean_check.txt",
+      "output_sha256": "87da89422f01246a78267498ac72e6e9b6d857ac299531887edc63d5173d25fa",
+      "result": "P0, P1, admin_effect_witness, P2a, P8, decision_ids_unique, P7_lawful_release, deactivate_makes_stale; axioms [propext, Classical.choice, Quot.sound]; no sorry"
+    }
+  ],
+  "not_claimed": [
+    "TLC crash/retry/clock model",
+    "refinement proof",
+    "P5, P6",
+    "lawful read / denial witnesses",
+    "independent review or gate sign-off"
+  ],
+  "review_status": "pending"
+}

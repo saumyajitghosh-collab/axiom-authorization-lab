@@ -1,0 +1,20 @@
+{
+  "id": "AX-GOV-0001",
+  "inputs_sha256": {
+    "AGENTS.md": "ee6229885a49032371a7bfe2400f4a07c4acc9b0804932637714ddade10ba593",
+    "BASELINE_POLICY.md": "3e1a73e096a7744c2d13cc751ada754c7797356e4c4d4e937910793efad8a993",
+    "FIRST_TASK.md": "e4a7af80b310e7855cfe965e4fa71ac6c46b4241b8e5c9592d434558d882debe",
+    "RESEARCH_CHARTER.md": "125772a1bca9c6963e02be5dfb1a6f274fc06aac86523ce319b01695bd89ec16",
+    "decisions/D01_POLICY_LOGIC.md": "6f17849f4e4f697449b1a284fbf1e0cb24129d7c0627cb136d8644d36081447f",
+    "decisions/RESEARCH_GATES.md": "b696f2909aeacdb3146cc865f9c1ca2bfc6eaa923088a8a579bf59b8e4d85eca",
+    "experiments/EVIDENCE_PROTOCOL.md": "58656a5d1265277e2a689522f5c59d66d6256369a20d1ae196b007dc86db0d53",
+    "experiments/PROOF_HEADER_TEMPLATE.md": "7eb267265d7d32a4abd2d6ea11aa362b8fe03ce81c6c6416e5427274493de8f5",
+    "research/PHASE1_DELIVERABLES.md": "9df814d78e41fac8c518bd1206bea59707a95f3c09e32406c23116ae3e5ed4e3",
+    "specifications/MODEL_REGISTRY.md": "1780abf09ca84c4d83a4fd845db3174d6580aec6f04ebe5100982dd904127e50",
+    "verify_release.py": "fbcbff6c0d028a6f901ab8630805b140d5edf4bdec74a208573c62dc68d0ad40"
+  },
+  "manifest_hash_rule": "UTF-8 JSON inputs_sha256 object, sort keys, compact separators, excludes this metadata file",
+  "manifest_sha256": "382fbdbc3c4ec4d6c4d93c889242c9f4b4959d048730d8cbaf979010cb5af885",
+  "review_status": "pending",
+  "status": "frozen-governance"
+}

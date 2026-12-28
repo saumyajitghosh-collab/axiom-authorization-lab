@@ -1,0 +1,33 @@
+{
+  "created_utc": "2026-12-28T10:00:00+00:00",
+  "evidence": [
+    "experiments/evidence/AX-MDL-0007/lean_check.txt",
+    "experiments/evidence/AX-MDL-0007/MANIFEST.json"
+  ],
+  "id": "AX-MDL-0007",
+  "inputs_sha256": {
+    "proofs/lean/Axiom/Policy.lean": "114a4f7ac9d3ceb27ba80d80d4b3336fa051b4137f288b6575a02e2e129b6c9a",
+    "proofs/lean/Axiom/StateMachine.lean": "f1c992ad59447b935e4e9719f60596b5ac96e064eb2929d0b01d69cee5dae824"
+  },
+  "manifest_hash_rule": "UTF-8 JSON inputs_sha256 object, sort keys, compact separators, excluding this metadata file",
+  "manifest_sha256": "ecadb7dcac934fda88089997d52cafc9cd9696f826e0a0577551b504f4160c4b",
+  "owner_role": "formal model author (not assigned)",
+  "parent": "AX-MDL-0006",
+  "properties": [
+    "P0",
+    "P1",
+    "P2a",
+    "P8",
+    "P7",
+    "admin_effect_witness",
+    "decision_ids_unique",
+    "deactivate_makes_stale"
+  ],
+  "review_status": "pending",
+  "scope": "v1.1 Lean model: genesis admin in InitState with P7 from InitState; actor-bound admin witness; identity version and role-matched eligibility in P2a; fresh decision ids and decision-id uniqueness.",
+  "status": "allocated",
+  "toolchain": {
+    "lean": "4.37.1 (commit 6be762c4573d467cf3159beda61a8e74cc269a36)",
+    "pinned": false
+  }
+}

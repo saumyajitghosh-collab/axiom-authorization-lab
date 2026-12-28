@@ -75,6 +75,7 @@ lean lab/proofs/lean/Axiom/Policy.lean
 | `lab-v0.8/` | successor v0.8 (AX-MDL-0004): monitor hardened against review counterexamples CR07–CR10; 51 prototype checks |
 | `lab-v0.9/` | successor v0.9 (AX-MDL-0005): explicit Lean execution model (P0, P1 from the checker, P2a, P8, P7 witness); v0.9 prototype, 57 checks; refinement map |
 | `lab-v1.0/` | successor v1.0 (AX-MDL-0006): consolidated Lean model — unique single-use challenges, canonical envelope/view binding, executable forbid check, full ledger payload, admin witness |
+| `lab-v1.1/` | successor v1.1 (AX-MDL-0007): genesis admin + P7 from InitState, actor-bound admin witness, identity-version eligibility, unique decision ids |
 | `lab/proofs/lean/Axiom/Policy.lean` | Lean model of the policy fragment and proof of P-SOUND |
 | `lab/specifications/` | A01–A12 assumptions, P0–P8 properties, O1–O8 observations, transition and sink inventories |
 | `lab/experiments/evidence/` | recorded run outputs and manifests |
@@ -82,20 +83,28 @@ lean lab/proofs/lean/Axiom/Policy.lean
 
 Start with `lab/SUCCESSOR_v0.5.md` and `lab/README.md` for the research side.
 
-## Status and limits
+## Status and limits — evidence by version
 
-- **What is checked:** in Lean 4.37.1 (axioms: propext, Classical.choice,
-  Quot.sound; no `sorry`): `check_sound` (P-SOUND), `P0_complete_mediation`,
-  `P1_authorization_soundness`; TLC bounded check for P3/P4 (guarded config
-  passes, two guard-removed configs fail as expected); 27 unit tests on the
-  app and 57 checks on the v0.9 prototype.
-- **What is only tested:** the Python monitor. It is not proved to refine the
-  Lean model.
-- **What is not done:** the state-machine theorems P0–P8, the forbid-closure
-  completeness, TLA+ concurrency checks, any cryptographic claim. No gate in
-  `lab/decisions/RESEARCH_GATES.md` is signed.
+| Version | Revision | Lean, machine-checked (Lean 4.37.1) | TLC | Prototype checks |
+|---|---|---|---|---|
+| v0.5 | AX-MDL-0001 | `check_sound` (P-SOUND) | — | 21 |
+| v0.6 | AX-MDL-0002 | — | — | 37 |
+| v0.7 | AX-MDL-0003 | P0, P1 (with `Valid` assumed), no_effect_without_commit | P3/P4 guarded pass; two guard-removed configs fail | 37 |
+| v0.8 | AX-MDL-0004 | — | — | 51 |
+| v0.9 | AX-MDL-0005 | P0, P1 (from the checker), P2a, P8, P7 | — | 57 |
+| v1.0 | AX-MDL-0006 | P0 (payload), P1 (forbidCheck), P2a (eligibility), P8 (unique challenge), admin_effect_witness | — | 57 (unchanged) |
+| v1.1 | AX-MDL-0007 | all of v1.0 + decision_ids_unique, P7 (from InitState), admin actor binding, deactivate_makes_stale | — | 57 (unchanged) |
+
+- Every Lean result above depends only on `propext, Classical.choice,
+  Quot.sound`, with no `sorry`.
+- The live demo is the v0.6 static page; the Python evidence is the v0.9
+  prototype (57 checks); the latest Lean evidence is v1.1 (`lab-v1.1/`).
+- **Only tested, not proved:** the Python monitor is not proved to refine the
+  Lean model; the TLA+ model is bounded (AX-MDL-0003).
+- **Not done:** P5 tenant isolation, P6 audit integrity, a refinement proof,
+  TLC for crashes/retries/clock. No gate in `lab/decisions/RESEARCH_GATES.md`
+  is signed.
 - The "AI" in the demo is a scripted proposer; no language model is called.
-  Any real proposer can be plugged in without changing the monitor.
 
 ## Licence
 
