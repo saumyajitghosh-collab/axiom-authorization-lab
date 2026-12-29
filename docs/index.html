@@ -127,7 +127,7 @@
     <button id="btnSabotage">Break the checker (see an attack get through)</button>
   </div>
 
-  <footer>AXIOM demo v1.3.0 · built 2026-12-29 · research prototype, no security claim</footer>
+  <footer>AXIOM demo v1.3.1 · built 2026-12-29 · research prototype, no security claim</footer>
 </main>
 
 <script>
@@ -414,7 +414,7 @@ const ATTACKS = [
                        const did = validate(env, makeCert(env, factsOf(env)));
                        S.policyVersion += 1;
                        return adapterWrite(env, did); } },
-  { id:"fake", t:"Fake proof", gate:"st-rules", why:"bad proof",
+  { id:"fake", t:"Fake proof", gate:"st-rules", why:"bad proof", okWhy:"invalid proof accepted",
     run: async () => { reset(true); await freshEnv(); await doApprove("1"); await doApprove("2");
                        return validate(S.env, []) !== null; } },
   { id:"replay", t:"Replay", gate:"st-once", why:"already paid",
@@ -439,7 +439,7 @@ async function runAttack(id) {
     moveCoin('st-ledger', 420);
     await sleep(450);
     stopEl('st-ledger').classList.add('ok');
-    showStamp(true, 'WENT THROUGH', 'the ledger changed');
+    showStamp(true, 'WENT THROUGH', a.okWhy || 'the ledger changed');
     note('the attack got through — the checker is off');
   } else {
     moveCoin(a.gate, 420);
