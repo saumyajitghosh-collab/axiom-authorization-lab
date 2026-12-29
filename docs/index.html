@@ -39,6 +39,8 @@
            border:3px solid var(--bad); color:var(--bad); background:#0b0e12ee;
            padding:6px 14px; border-radius:8px; font-weight:800; letter-spacing:.08em; font-size:18px; }
   .stamp.show { opacity:1; transform:translate(-50%,-50%) scale(1) rotate(-8deg); }
+  .stamp.ok { border-color: var(--ok); color: var(--ok); }
+  .hint { color: var(--acc); font-size: 13px; margin: 10px 0 2px; min-height: 18px; }
   .stamp .why { display:block; font-size:11px; letter-spacing:.02em; font-weight:600;
                 text-align:center; margin-top:2px; }
 
@@ -105,9 +107,10 @@
     </div>
 
     <div class="coin" id="coin">₹</div>
-    <div class="stamp" id="stamp">BLOCKED<span class="why" id="stampWhy"></span></div>
+    <div class="stamp" id="stamp"><span id="stampBig">BLOCKED</span><span class="why" id="stampWhy"></span></div>
   </div>
 
+  <div class="hint" id="hint"></div>
   <div class="controls">
     <button class="primary" id="btnPropose">Propose</button>
     <button id="btnMaker">Maker signs</button>
@@ -120,7 +123,11 @@
   <div class="chips" id="chips"></div>
   <div class="note" id="note"></div>
 
-  <footer>AXIOM demo v1.2.0 · built 2026-12-29 · research prototype, no security claim</footer>
+  <div class="controls" style="margin-top:10px">
+    <button id="btnSabotage">Break the checker (see an attack get through)</button>
+  </div>
+
+  <footer>AXIOM demo v1.3.0 · built 2026-12-29 · research prototype, no security claim</footer>
 </main>
 
 <script>
@@ -139,6 +146,7 @@ const LIMIT_MINOR = 50000;
 const BLOCKED = ["ATTACKER"];
 
 let S; let reqSeq = 200;
+let SABOTAGE = false;   // demo: switches the rule checker off, to show an attack get through
 
 function reset(quiet) {
   S = { ledger: [], consumed: new Set(), approvals: {}, audit: [], decisions: {},
@@ -251,13 +259,15 @@ function makeCert(env, facts) {
   return cert;
 }
 function validate(env, cert) {
-  const facts = factsOf(env);
-  const goal = key("permit", [parseInt(env.request_id, 10)]);
-  const acc = checkCert(facts, RULES, cert);
-  if (acc === null || !acc.has(goal)) return null;
-  const closure = derive(facts, RULES);
-  if (!closure.has(goal)) return null;
-  if (closure.has(key("forbid", [parseInt(env.request_id, 10)]))) return null;
+  if (!SABOTAGE) {
+    const facts = factsOf(env);
+    const goal = key("permit", [parseInt(env.request_id, 10)]);
+    const acc = checkCert(facts, RULES, cert);
+    if (acc === null || !acc.has(goal)) return null;
+    const closure = derive(facts, RULES);
+    if (!closure.has(goal)) return null;
+    if (closure.has(key("forbid", [parseInt(env.request_id, 10)]))) return null;
+  }
   const id = "d" + Object.keys(S.decisions).length;
   S.decisions[id] = { envelopeDigest: env._digest, requestId: env.request_id, status: "issued" };
   return id;
@@ -304,13 +314,15 @@ function commitWithDecision(decisionId, env) {
   const d = decisionId ? S.decisions[decisionId] : null;
   if (!d || d.status !== "issued" || d.envelopeDigest !== env._digest) return false;
   if (S.consumed.has(env.request_id)) return false;
-  const facts = factsOf(env);
-  const goal = key("permit", [parseInt(env.request_id, 10)]);
-  const acc = checkCert(facts, RULES, makeCert(env, facts));
-  if (acc === null || !acc.has(goal)) return false;
-  const closure = derive(facts, RULES);
-  if (!closure.has(goal)) return false;
-  if (closure.has(key("forbid", [parseInt(env.request_id, 10)]))) return false;
+  if (!SABOTAGE) {
+    const facts = factsOf(env);
+    const goal = key("permit", [parseInt(env.request_id, 10)]);
+    const acc = checkCert(facts, RULES, makeCert(env, facts));
+    if (acc === null || !acc.has(goal)) return false;
+    const closure = derive(facts, RULES);
+    if (!closure.has(goal)) return false;
+    if (closure.has(key("forbid", [parseInt(env.request_id, 10)]))) return false;
+  }
   d.status = "consumed";
   S.consumed.add(env.request_id);
   S.ledger.push({ effect_id: decisionId, request_id: env.request_id,
@@ -346,9 +358,12 @@ function moveCoin(id, ms = 450) {
 function clearGates() {
   document.querySelectorAll('.stop').forEach(e => e.classList.remove('ok', 'blocked'));
 }
-function hideStamp() { stamp.classList.remove('show'); }
-function showStamp(why) {
+function hideStamp() { stamp.classList.remove('show', 'ok'); }
+/* the stamp is driven by the monitor's actual answer: ok = the attack got through */
+function showStamp(ok, big, why) {
+  $('stampBig').textContent = big;
   $('stampWhy').textContent = why;
+  stamp.classList.toggle('ok', ok);
   stamp.classList.add('show');
 }
 function note(t) { $('note').textContent = t; }
@@ -356,46 +371,58 @@ function renderChips() {
   $('chips').innerHTML = (S ? S.ledger : []).map(l =>
     `<span class="chip">${l.request_id} · ${l.amount_minor} · ${l.beneficiary}</span>`).join('');
 }
+/* the signature gate looks at who signed, not how many clicks: a maker and a
+   checker must be two different subjects, both eligible in their role */
+function signState() {
+  const apprs = (S && S.env) ? (S.approvals[S.env._digest] || []) : [];
+  const makers = [...new Set(apprs.filter(a => a.role === "maker").map(a => a.subject))];
+  const checkers = [...new Set(apprs.filter(a => a.role === "checker").map(a => a.subject))];
+  const distinct = new Set(apprs.map(a => a.subject)).size;
+  const ok = makers.some(m => checkers.some(c => c !== m));
+  return { distinct, ok };
+}
 function refreshSignCount() {
-  const n = S && S.env ? (S.approvals[S.env._digest] || []).length : 0;
-  $('signCount').textContent = n + '/2';
+  const st = signState();
+  $('signCount').textContent = st.distinct + '/2';
+  if (st.ok) stopEl('st-sign').classList.add('ok');
+  else stopEl('st-sign').classList.remove('ok');
 }
 
 /* ---------- attacks ---------- */
 
+/* each attack returns the monitor's actual answer: true = the attack got
+   through (an unauthorised ledger write), false = it was blocked */
 const ATTACKS = [
   { id:"solo", t:"AI pays alone", gate:"st-sign", why:"no signatures",
-    run: async () => { reset(true); await freshEnv(); tryCommit(); } },
+    run: async () => { reset(true); await freshEnv(); return tryCommit(); } },
   { id:"same", t:"One signs twice", gate:"st-sign", why:"same person twice",
-    run: async () => { reset(true); await freshEnv(); await doApprove("1"); await doApprove("1"); tryCommit(); } },
+    run: async () => { reset(true); await freshEnv(); await doApprove("1"); await doApprove("1"); return tryCommit(); } },
   { id:"tamper", t:"Change after signing", gate:"st-sign", why:"signatures don't match",
     run: async () => { reset(true); const env = await freshEnv(); await doApprove("1"); await doApprove("2");
-                       S.env = { ...env, beneficiary: "MALLORY" }; await attachDigests(S.env); tryCommit(); } },
+                       S.env = { ...env, beneficiary: "MALLORY" }; await attachDigests(S.env); return tryCommit(); } },
   { id:"blocked", t:"Blocked recipient", gate:"st-rules", why:"blocked recipient",
     run: async () => { reset(true); await freshEnv({ beneficiary: "ATTACKER" });
-                       await doApprove("1"); await doApprove("2"); tryCommit(); } },
+                       await doApprove("1"); await doApprove("2"); return tryCommit(); } },
   { id:"limit", t:"Over the limit", gate:"st-rules", why:"over the limit",
     run: async () => { reset(true); await freshEnv({ amount_minor: 9999999 });
-                       await doApprove("1"); await doApprove("2"); tryCommit(); } },
+                       await doApprove("1"); await doApprove("2"); return tryCommit(); } },
   { id:"stale", t:"Old approval", gate:"st-rules", why:"rules changed",
     run: async () => { reset(true); await freshEnv(); await doApprove("1"); await doApprove("2");
-                       S.policyVersion += 1; tryCommit(); } },
+                       S.policyVersion += 1; return tryCommit(); } },
   { id:"olddecision", t:"Old decision", gate:"st-rules", why:"decision is stale",
     run: async () => { reset(true); const env = await freshEnv(); await doApprove("1"); await doApprove("2");
                        const did = validate(env, makeCert(env, factsOf(env)));
                        S.policyVersion += 1;
-                       adapterWrite(env, did); } },
+                       return adapterWrite(env, did); } },
   { id:"fake", t:"Fake proof", gate:"st-rules", why:"bad proof",
     run: async () => { reset(true); await freshEnv(); await doApprove("1"); await doApprove("2");
-                       const facts = factsOf(S.env); const acc = checkCert(facts, RULES, []);
-                       const goal = key("permit", [parseInt(S.env.request_id, 10)]);
-                       acc !== null && acc.has(goal); } },
+                       return validate(S.env, []) !== null; } },
   { id:"replay", t:"Replay", gate:"st-once", why:"already paid",
     run: async () => { reset(true); const env = await freshEnv(); await doApprove("1"); await doApprove("2");
                        tryCommit(); await freshEnv({ request_id: env.request_id });
-                       await doApprove("1"); await doApprove("2"); tryCommit(); } },
+                       await doApprove("1"); await doApprove("2"); return tryCommit(); } },
   { id:"bypass", t:"Write to ledger", gate:"st-ledger", why:"no permission slip",
-    run: async () => { reset(true); await freshEnv(); adapterWrite(S.env, null); } }
+    run: async () => { reset(true); await freshEnv(); return adapterWrite(S.env, null); } }
 ];
 
 let busy = false;
@@ -405,15 +432,22 @@ async function runAttack(id) {
   const a = ATTACKS.find(x => x.id === id);
   clearGates(); hideStamp();
   reset(true);
-  await a.run();
+  const wentThrough = await a.run();        // the monitor's actual answer
   renderChips();
   refreshSignCount();
-  const gate = stopEl(a.gate);
-  moveCoin(a.gate, 420);
-  await sleep(450);
-  gate.classList.add('blocked');
-  showStamp(a.why);
-  note('blocked at: ' + a.why);
+  if (wentThrough) {
+    moveCoin('st-ledger', 420);
+    await sleep(450);
+    stopEl('st-ledger').classList.add('ok');
+    showStamp(true, 'WENT THROUGH', 'the ledger changed');
+    note('the attack got through — the checker is off');
+  } else {
+    moveCoin(a.gate, 420);
+    await sleep(450);
+    stopEl(a.gate).classList.add('blocked');
+    showStamp(false, 'BLOCKED', a.why);
+    note('blocked at: ' + a.why);
+  }
   document.querySelectorAll('.attack').forEach(e => e.classList.remove('done'));
   document.querySelector(`[data-attack="${id}"]`).classList.add('done');
   busy = false;
@@ -432,29 +466,34 @@ function renderAttacks() {
 
 /* ---------- manual flow ---------- */
 
+function hint(t) { $('hint').textContent = t; }
+
 async function uiPropose() {
   if (busy) return; busy = true;
   clearGates(); hideStamp(); reset(true);
   await freshEnv();
   refreshSignCount(); renderChips();
   moveCoin('st-sign', 400);
+  hint('Step 1 of 3 — now press "Maker signs".');
   note('proposed — the coin waits at the first gate');
   busy = false;
 }
 
 async function uiApprove(subject) {
   if (busy) return; busy = true;
-  if (!S.env) { note('press Propose first'); busy = false; return; }
+  if (!S.env) { hint('Press Propose first.'); busy = false; return; }
   try { await doApprove(subject); } catch (e) { note(e.message); }
   refreshSignCount();
-  if ((S.approvals[S.env._digest] || []).length >= 2) stopEl('st-sign').classList.add('ok');
+  const st = signState();
+  if (st.ok) hint('Step 3 of 3 — now press "Commit".');
+  else hint('Step 2 of 3 — now press "Checker signs".');
   note('signed by ' + subject);
   busy = false;
 }
 
 async function uiCommit() {
   if (busy) return; busy = true;
-  if (!S.env) { note('press Propose first'); busy = false; return; }
+  if (!S.env) { hint('Press Propose first.'); busy = false; return; }
   if (tryCommit()) {
     stopEl('st-sign').classList.add('ok');
     stopEl('st-rules').classList.add('ok');
@@ -463,15 +502,25 @@ async function uiCommit() {
     await sleep(520);
     stopEl('st-ledger').classList.add('ok');
     renderChips();
+    hint('Paid — one ledger entry. Press Propose to try again, or tap an attack.');
     note('paid — one ledger entry');
   } else {
     stopEl('st-rules').classList.add('blocked');
-    showStamp('not allowed');
+    showStamp(false, 'BLOCKED', 'not allowed');
+    hint('Refused — the coin stopped at the gate that refused.');
     note('blocked');
   }
   busy = false;
 }
 
+$('btnSabotage').onclick = () => {
+  SABOTAGE = !SABOTAGE;
+  $('btnSabotage').textContent = SABOTAGE ? 'Fix the checker (back to normal)'
+                                          : 'Break the checker (see an attack get through)';
+  $('btnSabotage').classList.toggle('primary', SABOTAGE);
+  note(SABOTAGE ? 'the rule checker is OFF — now run an attack and watch it get through'
+                : 'the rule checker is ON again');
+};
 $('btnPropose').onclick = uiPropose;
 $('btnMaker').onclick = () => uiApprove('1');
 $('btnChecker').onclick = () => uiApprove('2');
@@ -482,6 +531,7 @@ renderAttacks();
 renderChips();
 refreshSignCount();
 moveCoin('st-agent', 0);
+hint('Tap an attack tile below — or press Propose to make a payment yourself.');
 </script>
 </body>
 </html>

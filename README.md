@@ -30,8 +30,9 @@ python3 -m unittest discover -s tests -v
 ### What the web demo shows
 
 The page is a visual board: a coin moves down five gates (AI agent → 2
-signatures → rules → paid once → ledger). Nine attack tiles each play the
-attempt and stop the coin at the gate that blocks it, with a BLOCKED stamp:
+signatures → rules → paid once → ledger). Ten attack tiles each play the
+attempt; the stamp and the gate come from the monitor's actual answer
+(BLOCKED, or WENT THROUGH when the checker is switched off):
 the AI pays alone; one signs twice; change after signing; blocked recipient;
 over the limit; old approval; fake proof; replay; write to the ledger.
 
@@ -107,9 +108,10 @@ Start with `lab/SUCCESSOR_v0.5.md` and `lab/README.md` for the research side.
 
 - Every Lean result above depends only on `propext, Classical.choice,
   Quot.sound`, with no `sorry`.
-- The live demo is the v1.2 static page (a browser simulation of the v0.9
-  monitor logic — not the v1.1 Lean model); the Python evidence is the v0.9
-  prototype (57 checks); the latest Lean evidence is v1.1 (`lab-v1.1/`).
+- The live demo is the v1.3 static page (a browser simulation of the v0.9
+  monitor logic — not the v1.1 Lean model; it has a "Break the checker" toggle
+  to show an attack get through); the Python evidence is the v0.9 prototype
+  (57 checks); the latest Lean evidence is v1.1 (`lab-v1.1/`).
 - **Only tested, not proved:** the Python monitor is not proved to refine the
   Lean model; the TLA+ model is bounded (AX-MDL-0003).
 - **Not done:** P5 tenant isolation, P6 audit integrity, a refinement proof,
