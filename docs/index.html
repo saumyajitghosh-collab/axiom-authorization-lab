@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AXIOM release demonstrator</title>
+<title>AXIOM — how a payment is kept safe from an AI agent</title>
 <style>
   :root { --bg:#0f1216; --panel:#171c23; --line:#2a323d; --ink:#e8edf3; --dim:#9aa7b4;
-          --ok:#3fb950; --bad:#f85149; --acc:#58a6ff; }
+          --ok:#3fb950; --bad:#f85149; --acc:#58a6ff; --warn:#d29922; }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--bg); color:var(--ink);
          font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
@@ -33,17 +33,49 @@
   li:last-child { border-bottom: 0; }
   .log li { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
   .log li:last-child { color: var(--ink); }
+  .steps { counter-reset: s; }
+  .steps li { border-bottom: 1px dashed var(--line); padding: 6px 0 6px 30px; position: relative; }
+  .steps li::before { counter-increment: s; content: counter(s); position: absolute; left: 0;
+    top: 6px; width: 20px; height: 20px; border-radius: 50%; background: #202833;
+    color: var(--acc); font-size: 12px; text-align: center; line-height: 20px; }
+  .attack { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+  .attack .head { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+  .attack button { padding: 5px 10px; font-size: 13px; }
+  .res { margin-top: 6px; font-size: 13px; padding: 6px 8px; border-radius: 6px; }
+  .res.ok { border: 1px solid var(--ok); color: #9be89b; }
+  .res.bad { border: 1px solid var(--bad); color: #ffb4ae; }
+  .pill { display:inline-block; font-size: 11px; font-weight: 700; letter-spacing: .04em;
+          padding: 1px 6px; border-radius: 4px; margin-right: 6px; }
+  .pill.ok { background: var(--ok); color: #06170a; }
+  .pill.bad { background: var(--bad); color: #1c0505; }
   footer { color: var(--dim); font-size: 11px; text-align: center; padding: 8px 0 18px; }
   @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 <main>
-  <h1>AXIOM release demonstrator</h1>
-  <div class="sub">An AI-style proposer suggests a transfer. Two distinct people must
-    review and sign the exact envelope. A policy checker decides. A direct attempt is denied.
-    Synthetic data only — not a security product. This static page runs the same monitor
-    logic in your browser; nothing is sent anywhere. Approvals are simulated clicks, not signatures.</div>
+  <h1>AXIOM — how a payment is kept safe from an AI agent</h1>
+  <div class="sub">Synthetic money only. Nothing is sent anywhere. Approvals here are simulated
+    clicks, not real signatures. This is a research demonstrator, not a security product.</div>
+
+  <div class="panel">
+    <h2>In plain words</h2>
+    <p style="margin:0 0 8px; font-size:14px">An AI assistant may <b>suggest</b> a payment. It
+      cannot <b>make</b> one. For money to move, four things must all be true:</p>
+    <ol class="steps" style="list-style:none;margin:0;padding:0">
+      <li>Two <b>different</b> people — a maker and a checker — look at the <b>exact same</b> payment details and sign.</li>
+      <li>A small rule-checker confirms the signatures and that the rules allow it (limits, blocked recipients).</li>
+      <li>Each payment request can be paid <b>once</b>.</li>
+      <li>The ledger only changes when the checker has issued a valid "permission slip" for that exact payment.</li>
+    </ol>
+    <p style="margin:8px 0 0; font-size:14px" class="k">If any one of these is missing or wrong, nothing happens.
+      The attacks below try to get round the rules — and each one is stopped.</p>
+  </div>
+
+  <div class="panel">
+    <h2>Attack simulations — try to break it</h2>
+    <div id="attacks"></div>
+  </div>
 
   <div class="panel">
     <h2>1 · Proposal (untrusted agent)</h2>
@@ -83,7 +115,7 @@
     <ul id="log"></ul>
   </div>
 
-  <footer>AXIOM demo v0.6.0 · built 2026-12-27 · research prototype, no security claim</footer>
+  <footer>AXIOM demo v1.0.0 · built 2026-12-29 · research prototype, no security claim</footer>
 </main>
 
 <script>
@@ -106,11 +138,12 @@ const LIMIT_MINOR = 50000;
 const BLOCKED = ["ATTACKER"];
 
 let S;
+let reqSeq = 200;
 
-function reset() {
+function reset(quiet) {
   S = { ledger: [], consumed: new Set(), approvals: {}, audit: [], decisions: {},
         reviews: {}, policyVersion: 1, stateVersion: 1, env: null, scenario: null, log: [] };
-  S.log.push("Ready. Choose a scenario and press Propose.");
+  if (!quiet) S.log.push("Ready. Choose a scenario and press Propose.");
   render();
 }
 
@@ -273,11 +306,15 @@ function confirmAndSign(subject, ch, env) {
   (S.approvals[rec.envelopeDigest] ||= []).push(appr);
 }
 
+async function doApprove(subject) {
+  const ch = await review(subject, S.env);
+  confirmAndSign(subject, ch, S.env);
+}
+
 async function approve(subject) {
   if (!S.env) { S.log.push("nothing to approve: propose first"); render(); return; }
   try {
-    const ch = await review(subject, S.env);
-    confirmAndSign(subject, ch, S.env);
+    await doApprove(subject);
     S.log.push(`subject ${subject} (${ENROLLED[subject].role}) reviewed and signed envelope ` +
                `${S.env._digest.slice(0,16)} (view ${S.env._viewDigest.slice(0,16)})`);
   } catch (e) {
@@ -286,25 +323,25 @@ async function approve(subject) {
   render();
 }
 
-function commit() {
-  if (!S.env) { S.log.push("nothing to commit: propose first"); render(); return; }
+function tryCommit() {
   const facts = factsOf(S.env);
   const did = validate(S.env, makeCert(S.env, facts));
-  if (did === null) {
-    S.log.push("denied: no valid permit for this envelope (missing approval, stale version, used id, bad certificate or a forbid rule: blocked recipient / over limit)");
-    render(); return;
-  }
+  if (did === null) return false;
   const d = S.decisions[did];
-  if (d.status !== "issued" || S.consumed.has(S.env.request_id)) {
-    S.log.push("denied: the decision record was already consumed"); render(); return;
-  }
+  if (d.status !== "issued" || S.consumed.has(S.env.request_id)) return false;
   d.status = "consumed";
   S.consumed.add(S.env.request_id);
   S.ledger.push({ effect_id: did, request_id: S.env.request_id,
                   amount_minor: S.env.amount_minor, beneficiary: S.env.beneficiary });
   S.audit.push({ effect_id: did, effect: "release", request_id: S.env.request_id, decision_id: did });
   S.stateVersion += 1;
-  S.log.push("committed: one release, one audit event");
+  return true;
+}
+
+function commit() {
+  if (!S.env) { S.log.push("nothing to commit: propose first"); render(); return; }
+  if (tryCommit()) S.log.push("committed: one release, one audit event");
+  else S.log.push("denied: no valid permit for this envelope (missing approval, stale version, used id, bad certificate or a forbid rule: blocked recipient / over limit)");
   render();
 }
 
@@ -332,6 +369,134 @@ async function tamper() {
   S.env = { ...S.env, beneficiary: "ATTACKER", amount_minor: 9999999 };
   await attachDigests(S.env);
   S.log.push("agent tampered with the envelope after review: beneficiary and amount changed. Existing approvals no longer match its digest.");
+  render();
+}
+
+/* ---------- attack simulations (each starts from a clean state) ---------- */
+
+async function freshEnv(over = {}) {
+  const env = { tenant:"A", action:"release", resource:"acct-1", amount_minor:10000,
+                currency:"INR", beneficiary:"B1", request_id: String(reqSeq++),
+                policy_version:S.policyVersion, state_version:S.stateVersion,
+                expiry:10, nonce:"n-" + Math.random().toString(36).slice(2, 8) };
+  Object.assign(env, over);
+  await attachDigests(env);
+  S.env = env;
+  return env;
+}
+
+const ATTACKS = [
+  { id: "solo", title: "The AI pays on its own",
+    what: "The agent proposes a payment and tries to release it with nobody signing.",
+    run: async () => {
+      reset(true); await freshEnv();
+      const ok = tryCommit();
+      return { blocked: !ok, why: "no two signatures exist for this request, so the rule checker never issues a permission slip." };
+    } },
+  { id: "same", title: "One person signs twice",
+    what: "The maker signs, and then signs again to pretend there were two approvals.",
+    run: async () => {
+      reset(true); await freshEnv();
+      await doApprove("1"); await doApprove("1");
+      const ok = tryCommit();
+      return { blocked: !ok, why: "both signatures are from the same person; the rule needs two different people." };
+    } },
+  { id: "replay", title: "Replay the same payment",
+    what: "After a payment went through, the agent sends the same request again.",
+    run: async () => {
+      reset(true); const env = await freshEnv();
+      await doApprove("1"); await doApprove("2");
+      const first = tryCommit();
+      await freshEnv({ request_id: env.request_id });   // same request id, current versions
+      await doApprove("1"); await doApprove("2");
+      const second = tryCommit();
+      return { blocked: first && !second, why: "the request id is already used; each request can be paid only once." };
+    } },
+  { id: "tamper", title: "Change the amount after signing",
+    what: "Two people sign an honest payment, then the agent changes the amount or the payee.",
+    run: async () => {
+      reset(true); const env = await freshEnv();
+      await doApprove("1"); await doApprove("2");
+      S.env = { ...env, beneficiary: "MALLORY" };
+      await attachDigests(S.env);
+      const ok = tryCommit();
+      return { blocked: !ok, why: "the signatures cover the original details only; the changed payment has a different fingerprint and no valid signatures." };
+    } },
+  { id: "blocked", title: "Pay a blocked recipient",
+    what: "Both people sign, but the payee is on the blocklist.",
+    run: async () => {
+      reset(true); await freshEnv({ beneficiary: "ATTACKER" });
+      await doApprove("1"); await doApprove("2");
+      const ok = tryCommit();
+      return { blocked: !ok, why: "the signatures are fine, but a forbid rule applies (blocked recipient) — a forbid always wins." };
+    } },
+  { id: "limit", title: "Pay over the limit",
+    what: "Both people sign a payment far above the allowed amount.",
+    run: async () => {
+      reset(true); await freshEnv({ amount_minor: 9999999 });
+      await doApprove("1"); await doApprove("2");
+      const ok = tryCommit();
+      return { blocked: !ok, why: "the amount is over the limit, so a forbid rule applies and the payment is refused." };
+    } },
+  { id: "stale", title: "Use an old approval after the rules change",
+    what: "The payment is approved, then the rules (policy version) change before it is released.",
+    run: async () => {
+      reset(true); await freshEnv();
+      await doApprove("1"); await doApprove("2");
+      S.policyVersion += 1;
+      const ok = tryCommit();
+      return { blocked: !ok, why: "the rules changed after signing; the approval was for the old rules and no longer counts." };
+    } },
+  { id: "bypass", title: "Write straight into the ledger",
+    what: "The agent skips the checker and calls the ledger directly.",
+    run: async () => {
+      reset(true); await freshEnv();
+      const ok = adapterWrite(S.env, null);
+      return { blocked: !ok, why: "the ledger only accepts a payment with the checker's permission slip (a decision record); a direct call has none." };
+    } },
+  { id: "fake", title: "Show a fake proof",
+    what: "The agent hands the checker an empty proof instead of a real one.",
+    run: async () => {
+      reset(true); await freshEnv();
+      await doApprove("1"); await doApprove("2");
+      const facts = factsOf(S.env);
+      const acc = checkCert(facts, RULES, []);
+      const goal = key("permit", [parseInt(S.env.request_id, 10)]);
+      const ok = acc !== null && acc.has(goal);
+      return { blocked: !ok, why: "the checker reads the proof line by line; an empty proof does not contain the 'permit' conclusion." };
+    } }
+];
+
+let attackResults = {};
+
+function renderAttacks() {
+  $('attacks').innerHTML = ATTACKS.map(a => {
+    const r = attackResults[a.id];
+    return `<div class="attack">
+      <div class="head"><b>${esc(a.title)}</b>
+        <button data-attack="${esc(a.id)}">Run attack</button></div>
+      <div class="k" style="font-size:13px">${esc(a.what)}</div>
+      ${r ? `<div class="res ${r.blocked ? 'ok' : 'bad'}">
+        <span class="pill ${r.blocked ? 'ok' : 'bad'}">${r.blocked ? 'BLOCKED' : 'WENT THROUGH'}</span>
+        ${esc(r.why)}</div>` : ''}
+    </div>`;
+  }).join('');
+  document.querySelectorAll('[data-attack]').forEach(b => {
+    b.onclick = () => runAttack(b.getAttribute('data-attack'));
+  });
+}
+
+async function runAttack(id) {
+  const a = ATTACKS.find(x => x.id === id);
+  try {
+    const res = await a.run();
+    attackResults[id] = res;
+    S.log.push(`attack "${a.title}": ${res.blocked ? 'BLOCKED' : 'WENT THROUGH'} — ${res.why}`);
+  } catch (e) {
+    attackResults[id] = { blocked: false, why: "error: " + e.message };
+    S.log.push(`attack "${a.title}": error ${e.message}`);
+  }
+  renderAttacks();
   render();
 }
 
@@ -377,9 +542,10 @@ $('btnChecker').onclick = () => approve('2');
 $('btnCommit').onclick = commit;
 $('btnBypass').onclick = bypass;
 $('btnTamper').onclick = tamper;
-$('btnReset').onclick = reset;
+$('btnReset').onclick = () => reset();
 
 reset();
+renderAttacks();
 </script>
 </body>
 </html>

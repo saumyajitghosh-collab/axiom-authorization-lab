@@ -12,7 +12,9 @@ policy proof. A direct attempt to write the ledger is denied.
 > Research prototype. Synthetic data only. No real funds, no real credentials,
 > no security claim. Nothing here has been through an independent review.
 
-**Live demo v0.6 (static, runs in your browser):** https://saumyajitghosh-collab.github.io/axiom-authorization-lab/
+**Live demo v1.0 (static, runs in your browser, with nine attack simulations):** https://saumyajitghosh-collab.github.io/axiom-authorization-lab/
+
+**The research in detail:** [PAPER.md](PAPER.md) — problem, model, properties, what is proved, what is not.
 
 ## Run it
 
@@ -26,6 +28,14 @@ python3 -m unittest discover -s tests -v
 `app/` needs only Python 3.12 and the standard library. Nothing to install.
 
 ### What the web demo shows
+
+The page opens with **In plain words** (four rules for a non-technical reader) and
+**Attack simulations** — nine attacks, each run with one click and blocked with a
+one-line reason: the AI pays on its own; one person signs twice; replay; change
+the amount after signing; blocked recipient; over the limit; old approval after
+a rule change; write straight into the ledger; a fake proof.
+
+Then the manual flow:
 
 1. **Propose** — a scripted proposer (no model is called) suggests a transfer.
 2. **Maker reviews and signs** — the envelope is rendered exactly; the signature
