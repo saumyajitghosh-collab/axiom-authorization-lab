@@ -1,0 +1,86 @@
+lean:
+Lean (version 4.37.1, x86_64-unknown-linux-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+
+command 1: LEAN_PATH=. lean -o Axiom/Policy.olean Axiom/Policy.lean
+check_sound : ∀ (S : Snapshot) (c : Cert) (acc' : List GAtom),
+  check S c = some acc' → ∀ (a : GAtom), a ∈ acc' → Derives S a
+'AXIOM.Policy.check_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'AXIOM.Policy.checkPermit_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit=0
+
+command 2: LEAN_PATH=. lean Axiom/StateMachine.lean
+Axiom/StateMachine.lean:241:32: warning: Variable name `hr` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hr
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+Axiom/StateMachine.lean:634:25: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+Axiom/StateMachine.lean:637:25: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+Axiom/StateMachine.lean:643:25: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+Axiom/StateMachine.lean:649:25: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+Axiom/StateMachine.lean:665:18: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+Axiom/StateMachine.lean:671:27: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+Axiom/StateMachine.lean:674:27: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+Axiom/StateMachine.lean:680:25: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+Axiom/StateMachine.lean:694:25: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+Axiom/StateMachine.lean:748:35: warning: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+Axiom/StateMachine.lean:750:35: warning: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+Axiom/StateMachine.lean:750:44: warning: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+Axiom/StateMachine.lean:753:35: warning: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+Axiom/StateMachine.lean:753:44: warning: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+Axiom/StateMachine.lean:755:35: warning: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+'AXIOM.State.P0_complete_mediation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'AXIOM.State.P1_authorization_soundness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'AXIOM.State.admin_effect_witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'AXIOM.State.P2a_separation_of_duties' depends on axioms: [propext, Classical.choice, Quot.sound]
+'AXIOM.State.P8_review_binding' depends on axioms: [propext, Classical.choice, Quot.sound]
+'AXIOM.State.decision_ids_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'AXIOM.State.P7_lawful_release' depends on axioms: [propext, Classical.choice, Quot.sound]
+'AXIOM.State.deactivate_makes_stale' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit=0

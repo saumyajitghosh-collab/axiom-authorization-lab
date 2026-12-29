@@ -1,0 +1,115 @@
+Picked up JAVA_TOOL_OPTIONS: -XX:CompressedClassSpaceSize=64m -XX:ReservedCodeCacheSize=64m
+TLC2 Version 2026.12.27.014309 (rev: 52a6ba2)
+Running breadth-first search Model-Checking with fp 122 and seed -6881879234272364097 with 1 worker on 1 cores with 910MB heap and 64MB offheap memory [pid: 5609] (Linux 6.18.0-agentenv-nestedvirt amd64, Eclipse Adoptium 17.0.21.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file /scratch/work/gh/axiom-authorization-lab/lab-v1.2/proofs/tla/AxiomRecovery.tla
+Parsing file /tmp/tlc-17405430239306321621/Naturals.tla (jar:file:/scratch/work/tla/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file /tmp/tlc-17405430239306321621/Sequences.tla (jar:file:/scratch/work/tla/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file /tmp/tlc-17405430239306321621/FiniteSets.tla (jar:file:/scratch/work/tla/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file /tmp/tlc-17405430239306321621/_TLCTrace.tla (jar:file:/scratch/work/tla/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file /tmp/tlc-17405430239306321621/TLC.tla (jar:file:/scratch/work/tla/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file /tmp/tlc-17405430239306321621/TLCExt.tla (jar:file:/scratch/work/tla/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Parsing file /tmp/tlc-17405430239306321621/Integers.tla (jar:file:/scratch/work/tla/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Semantic processing of module Naturals
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module Integers
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module AxiomRecovery
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module AxiomRecovery
+Starting... (2026-12-29 17:46:18)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-29 17:46:18.
+Error: Invariant P3 is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ pending = {}
+/\ crashed = FALSE
+/\ consumed = {}
+/\ used = {}
+/\ n = 0
+/\ ledgerD = <<>>
+/\ ledgerK = <<>>
+/\ ledger = <<>>
+/\ pv = 0
+/\ written = {}
+/\ ledgerP = <<>>
+/\ issued = {}
+
+State 2: <Validate(1) line 68, col 3 to line 75, col 44 of module AxiomRecovery>
+/\ pending = {}
+/\ crashed = FALSE
+/\ consumed = {}
+/\ used = {}
+/\ n = 1
+/\ ledgerD = <<>>
+/\ ledgerK = <<>>
+/\ ledger = <<>>
+/\ pv = 0
+/\ written = {}
+/\ ledgerP = <<>>
+/\ issued = {<<1, 0, 0>>}
+
+State 3: <BeginCommit(1,0,0) line 96, col 3 to line 107, col 42 of module AxiomRecovery>
+/\ pending = {<<1, 0, 0>>}
+/\ crashed = FALSE
+/\ consumed = {}
+/\ used = {}
+/\ n = 1
+/\ ledgerD = <<>>
+/\ ledgerK = <<>>
+/\ ledger = <<>>
+/\ pv = 0
+/\ written = {}
+/\ ledgerP = <<>>
+/\ issued = {<<1, 0, 0>>}
+
+State 4: <WriteLedger(1,0,0) line 111, col 3 to line 120, col 57 of module AxiomRecovery>
+/\ pending = {}
+/\ crashed = FALSE
+/\ consumed = {}
+/\ used = {}
+/\ n = 1
+/\ ledgerD = <<0>>
+/\ ledgerK = <<0>>
+/\ ledger = <<1>>
+/\ pv = 0
+/\ written = {<<1, 0, 0>>}
+/\ ledgerP = <<0>>
+/\ issued = {<<1, 0, 0>>}
+
+State 5: <BeginCommit(1,0,0) line 96, col 3 to line 107, col 42 of module AxiomRecovery>
+/\ pending = {<<1, 0, 0>>}
+/\ crashed = FALSE
+/\ consumed = {}
+/\ used = {}
+/\ n = 1
+/\ ledgerD = <<0>>
+/\ ledgerK = <<0>>
+/\ ledger = <<1>>
+/\ pv = 0
+/\ written = {<<1, 0, 0>>}
+/\ ledgerP = <<0>>
+/\ issued = {<<1, 0, 0>>}
+
+State 6: <WriteLedger(1,0,0) line 111, col 3 to line 120, col 57 of module AxiomRecovery>
+/\ pending = {}
+/\ crashed = FALSE
+/\ consumed = {}
+/\ used = {}
+/\ n = 1
+/\ ledgerD = <<0, 0>>
+/\ ledgerK = <<0, 0>>
+/\ ledger = <<1, 1>>
+/\ pv = 0
+/\ written = {<<1, 0, 0>>}
+/\ ledgerP = <<0, 0>>
+/\ issued = {<<1, 0, 0>>}
+
+320 states generated, 189 distinct states found, 113 states left on queue.
+The depth of the complete state graph search is 6.
+Finished in 00s at (2026-12-29 17:46:18)
+Trace exploration spec path: ./AxiomRecovery_TTrace_1798566377.tla

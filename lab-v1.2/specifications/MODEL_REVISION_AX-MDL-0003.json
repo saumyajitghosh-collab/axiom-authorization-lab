@@ -1,0 +1,51 @@
+{
+  "assumptions": [
+    "A04",
+    "A05",
+    "A06",
+    "A07",
+    "A08"
+  ],
+  "bounds": {
+    "MaxDec": 2,
+    "MaxPV": 2,
+    "Requests": "{1,2}"
+  },
+  "created_utc": "2026-12-27T15:40:00+00:00",
+  "evidence": [
+    "experiments/evidence/AX-MDL-0003/lean_check.txt",
+    "experiments/evidence/AX-MDL-0003/tlc_guarded.txt",
+    "experiments/evidence/AX-MDL-0003/tlc_reuse_request.txt",
+    "experiments/evidence/AX-MDL-0003/tlc_stale_decision.txt",
+    "experiments/evidence/AX-MDL-0003/MANIFEST.json"
+  ],
+  "id": "AX-MDL-0003",
+  "inputs_sha256": {
+    "proofs/lean/Axiom/Policy.lean": "114a4f7ac9d3ceb27ba80d80d4b3336fa051b4137f288b6575a02e2e129b6c9a",
+    "proofs/lean/Axiom/StateMachine.lean": "fa9f86afd48fbd8f1f4476630851e299366a8051c0f99a2d873d2d136bf2af04",
+    "proofs/tla/AxiomRelease.tla": "aea9db0d99f4a316004b18c28801d6a424a38d877315932abf6f5c064da0e1d7",
+    "proofs/tla/guarded.cfg": "697e28bd95a906c122e4a5903fb3eae624a00700d410ee4279c5aa27ada5ec6c",
+    "proofs/tla/reuse_request.cfg": "9341d542ca68995ce503b1ee7ed4ffe38f895b8f5354093d9ec61c7da58a1e0f",
+    "proofs/tla/stale_decision.cfg": "6835a337f3abc7f8f632051b208072e3308037bb5c54e1640dd4700dee3501a4"
+  },
+  "manifest_hash_rule": "UTF-8 JSON inputs_sha256 object, sort keys, compact separators, excluding this metadata file",
+  "manifest_sha256": "58b944af40cb1243acf88ee0baa2e94f3510b0c31b17d184e611a5012c8f1a69",
+  "owner_role": "formal model author (not assigned)",
+  "parent": "AX-MDL-0002",
+  "properties": [
+    "P0",
+    "P1",
+    "P3",
+    "P4"
+  ],
+  "review_status": "pending",
+  "scope": "Lean state machine for P0 (complete mediation) and P1 (authorization soundness); bounded TLA+ model for P3 (replay) and P4 (freshness). Uses the AX-MDL-0001 Policy.lean unchanged.",
+  "status": "allocated",
+  "toolchain": {
+    "java": "Adoptium 17.0.21.1",
+    "lean": "4.37.1 (commit 6be762c4573d467cf3159beda61a8e74cc269a36)",
+    "pinned": false,
+    "tla2tools_sha256": "660e7b331afbf57249801377f8352d12d953c838bf94e1dedd6b4c42bc6766c8",
+    "tlc": "TLC2 Version 2026.12.27.014309 (rev: 52a6ba2), tla2tools 1.8.0"
+  }
+}

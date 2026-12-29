@@ -1,0 +1,61 @@
+lean:
+Lean (version 4.37.1, x86_64-unknown-linux-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+
+command 1: lean -o Axiom/Policy.olean Axiom/Policy.lean
+check_sound : ∀ (S : Snapshot) (c : Cert) (acc' : List GAtom),
+  check S c = some acc' → ∀ (a : GAtom), a ∈ acc' → Derives S a
+'AXIOM.Policy.check_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'AXIOM.Policy.checkPermit_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit=0
+
+command 2: LEAN_PATH=. lean Axiom/StateMachine.lean
+Axiom/StateMachine.lean:305:32: warning: Variable name `hr` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hr
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+Axiom/StateMachine.lean:322:45: warning: This simp argument is unused:
+  List.mem_singleton
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [snapshot, rules, List.mem_cons] at hr
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Axiom/StateMachine.lean:338:47: warning: This simp argument is unused:
+  List.mem_singleton
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [snapshot, rules, List.mem_cons] at hr
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Axiom/StateMachine.lean:429:23: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+Axiom/StateMachine.lean:432:23: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+Axiom/StateMachine.lean:444:25: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+Axiom/StateMachine.lean:447:25: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+Axiom/StateMachine.lean:466:47: warning: This simp argument is unused:
+  List.mem_singleton
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [snapshot, rules, List.mem_cons] at hr
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+'AXIOM.State.P0_complete_mediation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'AXIOM.State.P1_authorization_soundness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'AXIOM.State.no_effect_without_commit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'AXIOM.State.P2a_separation_of_duties' depends on axioms: [propext, Classical.choice, Quot.sound]
+'AXIOM.State.P8_review_binding' depends on axioms: [propext, Classical.choice, Quot.sound]
+'AXIOM.State.P7_lawful_release' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit=0

@@ -1,0 +1,79 @@
+{
+  "run_id": "AX-MDL-0008-2026-12-29-01",
+  "utc_date": "2026-12-29",
+  "model_revision": "AX-MDL-0008",
+  "parent": "AX-MDL-0007",
+  "runs": [
+    {
+      "id": "guarded_recovery",
+      "config": "guarded_recovery.cfg",
+      "model": "AxiomRecovery.tla",
+      "exit_code": 0,
+      "output": "experiments/evidence/AX-MDL-0008/tlc_guarded_recovery.txt",
+      "output_sha256": "cd29462a5f2c73571a49b914d30a1c1b661a097a0f0e7e796eab43bafafb74cd",
+      "result": "no error; 861 states generated, 342 distinct"
+    },
+    {
+      "id": "crash_between_writes",
+      "config": "crash_between_writes.cfg",
+      "model": "AxiomRecovery.tla",
+      "exit_code": 12,
+      "output": "experiments/evidence/AX-MDL-0008/tlc_crash_between_writes.txt",
+      "output_sha256": "163d7ca6690c1b2ab7c601950e6d722875b4fa980c1a41e1f71463b2efeed1d4",
+      "result": "P3 violated: Validate, BeginCommit, WriteLedger, Crash, Recover, BeginCommit, WriteLedger"
+    },
+    {
+      "id": "concurrent_retry",
+      "config": "concurrent_retry.cfg",
+      "model": "AxiomRecovery.tla",
+      "exit_code": 12,
+      "output": "experiments/evidence/AX-MDL-0008/tlc_concurrent_retry.txt",
+      "output_sha256": "6914b5a75cfdcddc1b6e06ff9a5939b023950ae14dc94eedd58c8f12f15c3919",
+      "result": "P3 violated: two BeginCommit pass the check before any durable write"
+    },
+    {
+      "id": "replay_after_recovery",
+      "config": "replay_after_recovery.cfg",
+      "model": "AxiomRecovery.tla",
+      "exit_code": 12,
+      "output": "experiments/evidence/AX-MDL-0008/tlc_replay_after_recovery.txt",
+      "output_sha256": "48a5156f2a414441be3d0ecf84346c7460358cc436286df17de4bfec543284fd",
+      "result": "P3 violated: recovery forgets consumed, replay re-releases"
+    },
+    {
+      "id": "release_guarded_release",
+      "config": "guarded_release.cfg",
+      "model": "AxiomRelease.tla",
+      "exit_code": 0,
+      "output": "experiments/evidence/AX-MDL-0008/tlc_release_guarded_release.txt",
+      "output_sha256": "e71b939db74069f7110e8ef76cd0dc4686dbe3a2b92b5873c9db7b95dfd590f0",
+      "result": "no error; 348 states generated, 171 distinct"
+    },
+    {
+      "id": "release_reuse_request",
+      "config": "reuse_request.cfg",
+      "model": "AxiomRelease.tla",
+      "exit_code": 12,
+      "output": "experiments/evidence/AX-MDL-0008/tlc_release_reuse_request.txt",
+      "output_sha256": "a05690bdfde7734fad5d01b838226a1cb9d26279ba316beda6d7981a7b059c77",
+      "result": "P3 violated"
+    },
+    {
+      "id": "release_stale_decision",
+      "config": "stale_decision.cfg",
+      "model": "AxiomRelease.tla",
+      "exit_code": 12,
+      "output": "experiments/evidence/AX-MDL-0008/tlc_release_stale_decision.txt",
+      "output_sha256": "3bd82f6414c684137af8ee69a95a4ee97bdc9e3b0c84f13de9c9bd6ca0f04fdc",
+      "result": "P4 violated"
+    }
+  ],
+  "not_claimed": [
+    "unbounded proof",
+    "the Lean model (unchanged from AX-MDL-0007)",
+    "refinement",
+    "P5, P6",
+    "independent review or gate sign-off"
+  ],
+  "review_status": "pending"
+}

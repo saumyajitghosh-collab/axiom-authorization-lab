@@ -76,8 +76,8 @@ Short form:
 | P1 | authorization soundness: a commit that changes the ledger implies `Valid` (permit derivable, no forbid) | **proved from the checker** (`P1_authorization_soundness`, via `check_sound` + `forbidCheck_sound`) |
 | P2a | two distinct subjects, same envelope, maker + checker, role-matched active eligibility, current identity version | **proved** (`P2a_separation_of_duties`) |
 | P2b | those subjects are distinct humans | **assumed** (A02) — not a mathematical claim |
-| P3 | at most one release per request id | **bounded model-checked** (TLC, AX-MDL-0003) |
-| P4 | revocation/freshness at commit | **bounded model-checked** (TLC) and partly in Lean (`deactivate_makes_stale`) |
+| P3 | at most one release per request id | **bounded model-checked** (TLC, AX-MDL-0003; recovery/retry in AX-MDL-0008) |
+| P4 | revocation/freshness at commit | **bounded model-checked** (TLC, AX-MDL-0003) and partly in Lean (`deactivate_makes_stale`) |
 | P5 | tenant isolation (noninterference) | **not proved** — observation set O1–O8 defined |
 | P6 | audit integrity | **not proved** |
 | P7 | non-vacuity: a lawful release is reachable from `InitState` | **proved** (`P7_lawful_release`, a concrete trace) |
@@ -129,12 +129,17 @@ closure; invariants are proved by induction over reachable states.
 - `deactivate_makes_stale` — a deactivation bumps the identity version and
   makes earlier approvals ineligible.
 
-**Bounded model checking (TLA+).** `proofs/tla/AxiomRelease.tla` (AX-MDL-0003)
-models concurrent retries and revocation for P3 and P4: the guarded config
-passes (348 states, 171 distinct); two deliberate mutants (unused-check
-removed; re-check-at-commit removed) fail as expected. Tool recorded in the
-evidence manifest: TLC2 Version 2026.12.27.014309 (rev: 52a6ba2), tla2tools.jar
-sha256 `660e7b331afbf57249801377f8352d12d953c838bf94e1dedd6b4c42bc6766c8`.
+**Bounded model checking (TLA+).** `AxiomRelease.tla` (AX-MDL-0003) models
+revocation and replay for P3 and P4: the guarded config passes (348 states,
+171 distinct); two deliberate mutants (unused-check removed; re-check-at-commit
+removed) fail as expected. `AxiomRecovery.tla` (AX-MDL-0008, v1.2) adds the
+crash between durable writes, recovery and the concurrent retry: the guarded
+config passes (861 states, 342 distinct) and three mutants fail P3 —
+`crash_between_writes` (WriteLedger, Crash, Recover, WriteLedger),
+`concurrent_retry` (two BeginCommit pass the check) and `replay_after_recovery`
+(recovery forgets `consumed`). Tool recorded in the evidence manifests: TLC2
+Version 2026.12.27.014309 (rev: 52a6ba2), tla2tools.jar sha256
+`660e7b331afbf57249801377f8352d12d953c838bf94e1dedd6b4c42bc6766c8`.
 
 ## 6. How the model was built — the counterexample record
 
@@ -149,6 +154,7 @@ Each revision answered a review. The record is kept rather than hidden:
 | v0.9 | AX-MDL-0005 | explicit transitions, P1 derived from the checker, P2a, P8, P7 witness |
 | v1.0 | AX-MDL-0006 | unique single-use challenges, canonical envelope + rendered view, executable forbid check, full ledger payload, admin witness |
 | v1.1 | AX-MDL-0007 | genesis admin + P7 from `InitState`, actor-bound admin witness, identity version, unique decision ids |
+| v1.2 | AX-MDL-0008 | bounded TLA+ recovery model: crash between durable writes, recovery, concurrent retry (guarded passes, three mutants fail P3) |
 
 The Python prototype (57 checks) carries the same controls with mutants that
 remove one guard each and must fail.

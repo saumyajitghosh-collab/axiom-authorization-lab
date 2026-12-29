@@ -1,0 +1,26 @@
+{
+  "id": "AX-MDL-0000",
+  "parent": null,
+  "status": "spec-only",
+  "scope": "Design baseline; no executable formal model, toolchain pin, run result or sign-off.",
+  "created_utc": "2026-12-26T10:49:23.749518+00:00",
+  "inputs_sha256": {
+    "research/CLAIM_REGISTER.md": "0b005372811b85ee149c74172e797989540793862abbbdfcfbb7b8e91b4ec559",
+    "specifications/ASSUMPTION_REGISTER.md": "5a033b1d052c64207071eeb20173d67e12403d2cdc5880e1654b17cd27ffc61b",
+    "specifications/OBSERVATIONS.md": "fd882a366dae09f24c6ce84b96763f5cba36214276ef61204f0b93838fb8bd18",
+    "specifications/P0_COVERAGE_MATRIX.md": "62f758fd1ea334dc3b475ab61a926f942f873ffdfc2fa6b09250da65b15f9c3c",
+    "specifications/POLICY_LOGIC.md": "d20950e792a9ecdf1dab3497616e7686174245d65e58c92b7775e94513e57cc8",
+    "specifications/PROPERTIES.md": "22921484ab29965624c49f8c800afd68056ae096d6ebe408be6076aa3c8c9df6",
+    "specifications/TCB_BUDGET.md": "76385ac386ae396bb46fb142f3bfd9258b98fa7387bde59c01e0837ed651eced",
+    "specifications/THREAT_MODEL.md": "ce28337dd674328864f54b88520df1f750ec54c5234efd4f56aad059a2f21826",
+    "specifications/TRANSITION_INVENTORY.md": "c1aa7989124d21477a744d373da4929f7339642ef00bff27fcfc0da23f057085"
+  },
+  "manifest_sha256": "a0548ff1a0f566d020c4c153fdddf9fc25d47e7c3ec9e506e20fa67060551b47",
+  "manifest_hash_rule": "UTF-8 JSON inputs_sha256 object, sort keys, compact separators, excluding this metadata file",
+  "git_commit": null,
+  "toolchain_pin_status": "not-yet-pinned",
+  "assumptions": "A01-A12",
+  "properties": "P0-P8 and P-SOUND",
+  "owner_role": "formal model author (not assigned)",
+  "review_status": "pending"
+}

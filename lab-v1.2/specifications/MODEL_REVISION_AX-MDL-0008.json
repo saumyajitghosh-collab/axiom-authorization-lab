@@ -1,0 +1,36 @@
+{
+  "created_utc": "2026-12-29T12:00:00+00:00",
+  "evidence": [
+    "experiments/evidence/AX-MDL-0008/MANIFEST.json"
+  ],
+  "id": "AX-MDL-0008",
+  "inputs_sha256": {
+    "proofs/tla/AxiomRecovery.tla": "a54a6238bb439564e4ff79ef1374b385d760205e6961ea09bc831817c1329a37",
+    "proofs/tla/AxiomRelease.tla": "aea9db0d99f4a316004b18c28801d6a424a38d877315932abf6f5c064da0e1d7",
+    "proofs/tla/concurrent_retry.cfg": "c3afed430b6e352c7e36b227e91997e122a7c3556fb4b4c46fe83ddadf09b2fc",
+    "proofs/tla/crash_between_writes.cfg": "6d381c97435b7ec59e8e7282ea33bfbae9e0926f8306d62cacbfd0009fd58864",
+    "proofs/tla/guarded_recovery.cfg": "23c4c9ac137b76d3851450e91edcc2a32530b4038a1cfb9785707e9f2bb6f144",
+    "proofs/tla/guarded_release.cfg": "697e28bd95a906c122e4a5903fb3eae624a00700d410ee4279c5aa27ada5ec6c",
+    "proofs/tla/replay_after_recovery.cfg": "48a25fb8f538ec91e3ac34ae847f25efc847a66919c11b08b0fb19b65af0c55f",
+    "proofs/tla/reuse_request.cfg": "9341d542ca68995ce503b1ee7ed4ffe38f895b8f5354093d9ec61c7da58a1e0f",
+    "proofs/tla/stale_decision.cfg": "6835a337f3abc7f8f632051b208072e3308037bb5c54e1640dd4700dee3501a4"
+  },
+  "manifest_hash_rule": "UTF-8 JSON inputs_sha256 object, sort keys, compact separators, excluding this metadata file",
+  "manifest_sha256": "f065a280fabe6382221f605fa7952ee616c57537b2c1786fdc357508815057b8",
+  "owner_role": "formal model author (not assigned)",
+  "parent": "AX-MDL-0007",
+  "properties": [
+    "P3 (bounded)",
+    "P4 (bounded)",
+    "P0a (bounded)"
+  ],
+  "review_status": "pending",
+  "scope": "Durable recovery and concurrent retry safety: bounded TLA+ model AxiomRecovery.tla (crash between durable writes, recovery, concurrent retry), guarded run plus three mutants; v1.1 Lean model unchanged (AX-MDL-0007).",
+  "status": "allocated",
+  "toolchain": {
+    "java": "17.0.21.1+2-jre",
+    "pinned": false,
+    "tla2tools_sha256": "660e7b331afbf57249801377f8352d12d953c838bf94e1dedd6b4c42bc6766c8",
+    "tlc": "TLC2 Version 2026.12.27.014309 (rev: 52a6ba2)"
+  }
+}

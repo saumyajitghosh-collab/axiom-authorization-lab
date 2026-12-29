@@ -1,0 +1,53 @@
+PASS P7 positive path commits once
+PASS P7 ledger has exactly one release
+PASS P7 audit event written
+PASS P7 request id consumed
+PASS T15 direct adapter call denied without a decision
+PASS T15 no ledger effect
+PASS T15 P0 holds
+PASS M-P0-01 mutant produces the effect
+PASS M-P0-01 P0 is violated  [('ledger_release', '101')]
+PASS M-P0-02 effect found by state delta, not by name  [('ledger_release', '101')]
+PASS P1 certificate without the checker fact is rejected
+PASS P1 validate returns no decision
+PASS P2 one subject, two approvals: no permit
+PASS P2 one subject, two approvals: no decision
+PASS P3 second validate finds no unused id
+PASS P3 ledger still has one release
+PASS P4 stale policy version blocks the commit
+PASS P8 signer cannot confirm an envelope different from the reviewed view
+PASS P8 view digest is domain-separated from envelope digest
+PASS P5 no tenant-B fact is derived for a tenant-A request
+PASS CR01 caller-supplied decision object is not accepted
+PASS CR01 unknown decision id is not accepted
+PASS CR01 ledger untouched
+PASS CR02 first decision commits
+PASS CR02 second decision cannot release the same request again
+PASS CR02 exactly one release
+PASS CR03 policy change after validation invalidates the old decision
+PASS CR03 ledger untouched
+PASS CR04 a challenge issued for envelope A cannot confirm envelope B
+PASS CR04 a challenge cannot be used twice
+PASS CR05 empty certificate is rejected
+PASS CR05 a real certificate is still accepted
+PASS CR06 an unauthorised duplicate effect is flagged  [('ledger_release', '101')]
+PASS CR06 ledger has two rows but only one carries a decision
+PASS blocked recipient: permit derivable but forbid wins
+PASS over limit: forbid wins even with both approvals
+PASS under limit and allowed recipient: lawful path still works
+PASS CR07 Monitor has no recovery_release method
+PASS CR07 Monitor bypass attempt is denied and leaves no effect
+PASS CR07 negative control: the isolated mutant is flagged by P0
+PASS CR08 two effects with the same newly consumed decision are flagged  [('decision_used_for_multiple_effects', '957a765006ad7895084babaf04986c0843a9116c45dafd470add046bb674f6b6'), ('decision_used_for_multiple_effects', '957a765006ad7895084babaf04986c0843a9116c45dafd470add046bb674f6b6')]
+PASS CR08 negative control: the v0.6 checker missed it
+PASS CR08 positive control: a real commit passes the one-to-one check
+PASS CR09 deactivated checker blocks the commit
+PASS CR09 ledger untouched
+PASS CR09 positive control: an active checker commits
+PASS CR09 negative control: a monitor that ignores active would commit
+PASS CR10 unsupported action is denied
+PASS CR10 negative amount is denied
+PASS CR10 positive control: a normal request is still accepted
+PASS CR10 negative control: a monitor without the input check would accept
+
+51/51 checks passed

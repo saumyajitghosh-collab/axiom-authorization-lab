@@ -1,0 +1,7 @@
+CR01: REPRODUCED (vulnerable) — commit accepted a caller-supplied decision; ledger=1
+CR02: REPRODUCED (vulnerable) — two commits for request 101; ledger=2
+CR03: REPRODUCED (vulnerable) — commit after policy_version -> 2; ledger=1
+CR04: REPRODUCED (vulnerable) — forged review record accepted for a changed envelope: True
+CR05: REPRODUCED (vulnerable) — validate(env, []) -> decision
+CR06: REPRODUCED (vulnerable) — ledger=2 p0_violations=[]
+reproduced: 6 / 6

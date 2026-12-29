@@ -87,6 +87,7 @@ lean lab/proofs/lean/Axiom/Policy.lean
 | `lab-v0.9/` | successor v0.9 (AX-MDL-0005): explicit Lean execution model (P0, P1 from the checker, P2a, P8, P7 witness); v0.9 prototype, 57 checks; refinement map |
 | `lab-v1.0/` | successor v1.0 (AX-MDL-0006): consolidated Lean model — unique single-use challenges, canonical envelope/view binding, executable forbid check, full ledger payload, admin witness |
 | `lab-v1.1/` | successor v1.1 (AX-MDL-0007): genesis admin + P7 from InitState, actor-bound admin witness, identity-version eligibility, unique decision ids |
+| `lab-v1.2/` | successor v1.2 (AX-MDL-0008): bounded TLA+ model for durable recovery and concurrent retry safety (crash between durable writes, recovery, retry) with three mutants |
 | `lab/proofs/lean/Axiom/Policy.lean` | Lean model of the policy fragment and proof of P-SOUND |
 | `lab/specifications/` | A01–A12 assumptions, P0–P8 properties, O1–O8 observations, transition and sink inventories |
 | `lab/experiments/evidence/` | recorded run outputs and manifests |
@@ -105,6 +106,7 @@ Start with `lab/SUCCESSOR_v0.5.md` and `lab/README.md` for the research side.
 | v0.9 | AX-MDL-0005 | P0, P1 (from the checker), P2a, P8, P7 | — | 57 |
 | v1.0 | AX-MDL-0006 | P0 (payload), P1 (forbidCheck), P2a (eligibility), P8 (unique challenge), admin_effect_witness | — | 57 (unchanged) |
 | v1.1 | AX-MDL-0007 | all of v1.0 + decision_ids_unique, P7 (from InitState), admin actor binding, deactivate_makes_stale | — | 57 (unchanged) |
+| v1.2 | AX-MDL-0008 | (Lean unchanged from v1.1) | recovery model: guarded passes (861 states); crash_between_writes, concurrent_retry, replay_after_recovery fail P3 | 57 (unchanged) |
 
 - Every Lean result above depends only on `propext, Classical.choice,
   Quot.sound`, with no `sorry`.
@@ -115,8 +117,8 @@ Start with `lab/SUCCESSOR_v0.5.md` and `lab/README.md` for the research side.
 - **Only tested, not proved:** the Python monitor is not proved to refine the
   Lean model; the TLA+ model is bounded (AX-MDL-0003).
 - **Not done:** P5 tenant isolation, P6 audit integrity, a refinement proof,
-  TLC for crashes/retries/clock. No gate in `lab/decisions/RESEARCH_GATES.md`
-  is signed.
+  TLC for clock advancement (crashes and retries are bounded-checked in v1.2).
+  No gate in `lab/decisions/RESEARCH_GATES.md` is signed.
 - The "AI" in the demo is a scripted proposer; no language model is called.
 
 ## Licence
