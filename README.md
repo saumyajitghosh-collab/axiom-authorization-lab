@@ -29,11 +29,11 @@ python3 -m unittest discover -s tests -v
 
 ### What the web demo shows
 
-The page opens with **In plain words** (four rules for a non-technical reader) and
-**Attack simulations** — nine attacks, each run with one click and blocked with a
-one-line reason: the AI pays on its own; one person signs twice; replay; change
-the amount after signing; blocked recipient; over the limit; old approval after
-a rule change; write straight into the ledger; a fake proof.
+The page is a visual board: a coin moves down five gates (AI agent → 2
+signatures → rules → paid once → ledger). Nine attack tiles each play the
+attempt and stop the coin at the gate that blocks it, with a BLOCKED stamp:
+the AI pays alone; one signs twice; change after signing; blocked recipient;
+over the limit; old approval; fake proof; replay; write to the ledger.
 
 Then the manual flow:
 
