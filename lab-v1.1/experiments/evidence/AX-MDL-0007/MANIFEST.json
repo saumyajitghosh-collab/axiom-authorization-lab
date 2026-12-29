@@ -21,5 +21,14 @@
     "lawful read / denial witnesses",
     "independent review or gate sign-off"
   ],
-  "review_status": "pending"
+  "review_status": "pending",
+  "independent_verification": {
+    "received": "2026-12-29",
+    "file": "independent_verification_2026-12-29.txt",
+    "sha256": "7fcf9d7ec593ade7cf1c78987cb348dcba63bf5b7739865b4555e04dfefd492c",
+    "pinned_commit": "4769db654c5e86f821c13cc27d357099271ab8ba",
+    "source_hashes_match": true,
+    "scope": "model compilation only (Lean 4.37.1, exit 0, standard axioms); not a human sign-off, not refinement, not implementation security, not TLC",
+    "result": "both files compiled; 8 theorems reported"
+  }
 }

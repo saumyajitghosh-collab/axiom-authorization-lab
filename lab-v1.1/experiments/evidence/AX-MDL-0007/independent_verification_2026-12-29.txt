@@ -1,0 +1,96 @@
+AXIOM model-only independent verification receipt
+Repository: https://github.com/saumyajitghosh-collab/axiom-authorization-lab
+Pinned commit: 4769db654c5e86f821c13cc27d357099271ab8ba
+Revision: AX-MDL-0007 (v1.1)
+Tue Dec 29 08:05:59 UTC 2026
+Original source inputs retrieved from pinned commit and checked against model manifest:
+114a4f7ac9d3ceb27ba80d80d4b3336fa051b4137f288b6575a02e2e129b6c9a  Axiom/Policy.lean
+f1c992ad59447b935e4e9719f60596b5ac96e064eb2929d0b01d69cee5dae824  Axiom/StateMachine.lean
+Lean official Linux release archive SHA-256 (observed, not compared to publisher digest): dd354d8f12414de3ca9c53290c70c38f4272bd6d6c9b659da24fd3438873bea1
+Lean (version 4.37.1, x86_64-unknown-linux-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+
+COMMAND: LEAN_PATH=. lean -o Axiom/Policy.olean Axiom/Policy.lean
+check_sound : ∀ (S : Snapshot) (c : Cert) (acc' : List GAtom),
+  check S c = some acc' → ∀ (a : GAtom), a ∈ acc' → Derives S a
+'AXIOM.Policy.check_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'AXIOM.Policy.checkPermit_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+EXIT CODE: 0
+
+COMMAND: LEAN_PATH=. lean Axiom/StateMachine.lean
+Axiom/StateMachine.lean:241:32: warning: Variable name `hr` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hr
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+Axiom/StateMachine.lean:634:25: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+Axiom/StateMachine.lean:637:25: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+Axiom/StateMachine.lean:643:25: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+Axiom/StateMachine.lean:649:25: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+Axiom/StateMachine.lean:665:18: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+Axiom/StateMachine.lean:671:27: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+Axiom/StateMachine.lean:674:27: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+Axiom/StateMachine.lean:680:25: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+Axiom/StateMachine.lean:694:25: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+Axiom/StateMachine.lean:748:35: warning: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+Axiom/StateMachine.lean:750:35: warning: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+Axiom/StateMachine.lean:750:44: warning: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+Axiom/StateMachine.lean:753:35: warning: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+Axiom/StateMachine.lean:753:44: warning: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+Axiom/StateMachine.lean:755:35: warning: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+'AXIOM.State.P0_complete_mediation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'AXIOM.State.P1_authorization_soundness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'AXIOM.State.admin_effect_witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'AXIOM.State.P2a_separation_of_duties' depends on axioms: [propext, Classical.choice, Quot.sound]
+'AXIOM.State.P8_review_binding' depends on axioms: [propext, Classical.choice, Quot.sound]
+'AXIOM.State.decision_ids_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'AXIOM.State.P7_lawful_release' depends on axioms: [propext, Classical.choice, Quot.sound]
+'AXIOM.State.deactivate_makes_stale' depends on axioms: [propext, Classical.choice, Quot.sound]
+EXIT CODE: 0
+
+Scope: model compilation only; not independent human sign-off, Python refinement, implementation security, or TLC execution. Both model sources verified against the revision manifest.
