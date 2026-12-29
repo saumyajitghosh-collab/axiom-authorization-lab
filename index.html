@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AXIOM — keep the AI out of the money</title>
+<style>
+  :root { --bg:#0b0e12; --panel:#151a21; --line:#26303c; --ink:#e8edf3; --dim:#8794a3;
+          --ok:#3fb950; --bad:#f85149; --acc:#58a6ff; --gold:#f0b429; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 14px; }
+  h1 { font-size: 18px; margin: 0; }
+  .sub { color: var(--dim); font-size: 12px; margin: 2px 0 12px; }
+
+  .board { position: relative; padding: 4px 0 8px; }
+  .board::before { content:""; position:absolute; left:50%; top:30px; bottom:30px;
+                   width:2px; background:var(--line); transform:translateX(-50%); }
+  .stop { position: relative; display:flex; align-items:center; gap:10px; margin:8px 0;
+          padding:8px 12px; border:1px solid var(--line); border-radius:12px;
+          background:var(--panel); z-index:1; transition: border-color .2s, box-shadow .2s; }
+  .stop .icon { width:26px; height:26px; flex:0 0 26px; color:var(--acc); }
+  .stop .lbl { font-size:13px; }
+  .stop .badge { margin-left:auto; font-size:12px; color:var(--dim); font-variant-numeric: tabular-nums; }
+  .stop.ok { border-color: var(--ok); box-shadow: 0 0 0 1px var(--ok) inset; }
+  .stop.ok .icon { color: var(--ok); }
+  .stop.blocked { border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad) inset; animation: shake .35s; }
+  .stop.blocked .icon { color: var(--bad); }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)}
+                     50%{transform:translateX(5px)} 75%{transform:translateX(-3px)} }
+
+  .coin { position:absolute; left:50%; top:0; transform:translateX(-50%);
+          width:34px; height:34px; border-radius:50%; background:var(--gold); color:#1a1200;
+          display:flex; align-items:center; justify-content:center; font-weight:700;
+          transition: top .45s cubic-bezier(.4,0,.2,1); z-index:2; }
+  .stamp { position:absolute; left:50%; top:42%; transform:translate(-50%,-50%) scale(.6) rotate(-8deg);
+           opacity:0; transition: all .25s ease-out; z-index:3; pointer-events:none;
+           border:3px solid var(--bad); color:var(--bad); background:#0b0e12ee;
+           padding:6px 14px; border-radius:8px; font-weight:800; letter-spacing:.08em; font-size:18px; }
+  .stamp.show { opacity:1; transform:translate(-50%,-50%) scale(1) rotate(-8deg); }
+  .stamp.ok { border-color: var(--ok); color: var(--ok); }
+  .hint { color: var(--acc); font-size: 13px; margin: 10px 0 2px; min-height: 18px; }
+  .stamp .why { display:block; font-size:11px; letter-spacing:.02em; font-weight:600;
+                text-align:center; margin-top:2px; }
+
+  .controls { display:flex; flex-wrap:wrap; gap:8px; margin: 10px 0 6px; }
+  button { font: inherit; border-radius: 10px; border: 1px solid var(--line);
+           background: #1d2530; color: var(--ink); padding: 8px 12px; cursor: pointer; }
+  button:active { transform: translateY(1px); }
+  button.primary { background: var(--acc); color:#06111f; border-color: var(--acc); font-weight:600; }
+
+  .attacks { display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; margin-top:6px; }
+  .attack { display:flex; flex-direction:column; align-items:center; gap:4px;
+            padding:10px 6px; border:1px solid var(--line); border-radius:12px;
+            background:var(--panel); cursor:pointer; text-align:center; font-size:12px; }
+  .attack:active { transform: translateY(1px); }
+  .attack .ic { width:26px; height:26px; color:var(--bad); }
+  .attack .t { font-size:12px; line-height:1.2; }
+  .attack.done { border-color: var(--bad); }
+
+  .chips { display:flex; flex-wrap:wrap; gap:6px; min-height:26px; margin-top:8px; }
+  .chip { font-size:12px; padding:3px 8px; border-radius:999px; border:1px solid var(--ok);
+          color:#9be89b; font-variant-numeric: tabular-nums; }
+
+  .note { min-height:18px; color:var(--dim); font-size:12px; margin-top:6px; }
+  footer { color: var(--dim); font-size: 11px; text-align:center; padding: 10px 0 18px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>AXIOM</h1>
+  <div class="sub">The AI may suggest a payment. It cannot make one. Tap an attack — watch the gate stop it.</div>
+
+  <div class="board" id="board">
+    <div class="stop" id="st-agent">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+        <rect x="4" y="7" width="16" height="12" rx="3"/><circle cx="9" cy="13" r="1.4" fill="currentColor"/>
+        <circle cx="15" cy="13" r="1.4" fill="currentColor"/><path d="M12 3v4"/></svg>
+      <span class="lbl">AI agent — proposes only</span>
+    </div>
+
+    <div class="stop" id="st-sign">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+        <circle cx="8" cy="8" r="3"/><path d="M2.5 20c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/>
+        <circle cx="17" cy="8" r="3"/><path d="M15 15c2.8 0 6 1.8 6 5"/></svg>
+      <span class="lbl">2 different people sign</span>
+      <span class="badge" id="signCount">0/2</span>
+    </div>
+
+    <div class="stop" id="st-rules">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+        <path d="M12 3l7 3v6c0 4.2-3 6.8-7 8-4-1.2-7-3.8-7-8V6z"/><path d="M9 12l2 2 4-4"/></svg>
+      <span class="lbl">rules: limits, blocklist</span>
+    </div>
+
+    <div class="stop" id="st-once">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+        <path d="M4 12h16"/><path d="M15 7l5 5-5 5"/><path d="M4 7v10"/></svg>
+      <span class="lbl">paid once only</span>
+    </div>
+
+    <div class="stop" id="st-ledger">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+        <rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
+      <span class="lbl">ledger</span>
+    </div>
+
+    <div class="coin" id="coin">₹</div>
+    <div class="stamp" id="stamp"><span id="stampBig">BLOCKED</span><span class="why" id="stampWhy"></span></div>
+  </div>
+
+  <div class="hint" id="hint"></div>
+  <div class="controls">
+    <button class="primary" id="btnPropose">Propose</button>
+    <button id="btnMaker">Maker signs</button>
+    <button id="btnChecker">Checker signs</button>
+    <button id="btnCommit">Commit</button>
+  </div>
+
+  <div class="attacks" id="attacks"></div>
+
+  <div class="chips" id="chips"></div>
+  <div class="note" id="note"></div>
+
+  <div class="controls" style="margin-top:10px">
+    <button id="btnSabotage">Break the checker (see an attack get through)</button>
+  </div>
+
+  <footer>AXIOM demo v1.3.1 · built 2026-12-29 · research prototype, no security claim</footer>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+const RULES = [
+  ["permit", [0], [["release",[0]],["maker",[1,0]],["checker",[2,0]],["distinct",[1,2]],
+                   ["active",[1]],["active",[2]],["fresh",[0]],["unused",[0]],
+                   ["current_policy",[0,3]],["current_state",[0,4]]]],
+  ["forbid", [0], [["blocked_recipient",[0]]]],
+  ["forbid", [0], [["over_limit",[0]]]]
+];
+const ENROLLED = { "1": {role:"maker"}, "2": {role:"checker"} };
+const LIMIT_MINOR = 50000;
+const BLOCKED = ["ATTACKER"];
+
+let S; let reqSeq = 200;
+let SABOTAGE = false;   // demo: switches the rule checker off, to show an attack get through
+
+function reset(quiet) {
+  S = { ledger: [], consumed: new Set(), approvals: {}, audit: [], decisions: {},
+        reviews: {}, policyVersion: 1, stateVersion: 1, env: null };
+  if (!quiet) renderChips();
+}
+
+function canon(env) {
+  const o = {};
+  Object.keys(env).filter(k => !k.startsWith("_")).sort().forEach(k => o[k] = env[k]);
+  return JSON.stringify(o);
+}
+async function sha256(s) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return [...new Uint8Array(buf)].map(x => x.toString(16).padStart(2, "0")).join("");
+}
+function renderEnvelope(env) {
+  return `tenant=${env.tenant} action=${env.action} resource=${env.resource} ` +
+         `amount_minor=${env.amount_minor} currency=${env.currency} ` +
+         `beneficiary=${env.beneficiary} request_id=${env.request_id} ` +
+         `policy_version=${env.policy_version} state_version=${env.state_version} ` +
+         `expiry=${env.expiry}`;
+}
+async function attachDigests(env) {
+  env._digest = await sha256(canon(env));
+  env._viewDigest = await sha256("AXIOM-VIEW-v1:" + renderEnvelope(env));
+  return env;
+}
+
+const key = (p, args) => p + "(" + args.join(",") + ")";
+function factsOf(env) {
+  const rid = parseInt(env.request_id, 10);
+  const f = new Set();
+  const add = (p, args) => f.add(key(p, args));
+  add("release", [rid]);
+  const apprs = S.approvals[env._digest] || [];
+  for (const a of apprs) {
+    const subj = parseInt(a.subject, 10);
+    if (a.role === "maker") add("maker", [subj, rid]);
+    if (a.role === "checker") add("checker", [subj, rid]);
+    add("active", [subj]);
+  }
+  const subs = [...new Set(apprs.map(a => parseInt(a.subject, 10)))];
+  for (const i of subs) for (const j of subs) if (i !== j) add("distinct", [i, j]);
+  if (env.policy_version === S.policyVersion) add("current_policy", [rid, env.policy_version]);
+  if (env.state_version === S.stateVersion) add("current_state", [rid, env.state_version]);
+  if (!S.consumed.has(env.request_id)) add("unused", [rid]);
+  if (0 <= env.expiry) add("fresh", [rid]);
+  if (env.amount_minor > LIMIT_MINOR) add("over_limit", [rid]);
+  if (BLOCKED.includes(env.beneficiary)) add("blocked_recipient", [rid]);
+  return f;
+}
+function derive(facts, rules) {
+  const out = new Set(facts);
+  let changed = true;
+  while (changed) {
+    changed = false;
+    const snap = [...out].map(s => {
+      const m = s.match(/^([^(]+)\(([^)]*)\)$/);
+      return { p: m[1], args: m[2] ? m[2].split(",").map(Number) : [] };
+    });
+    for (const [hp, hv, body] of rules) {
+      for (const env of match(body, snap)) {
+        const a = key(hp, hv.map(v => env[v]));
+        if (!out.has(a)) { out.add(a); changed = true; }
+      }
+    }
+  }
+  return out;
+}
+function* match(body, atoms, i = 0, env = {}) {
+  if (i === body.length) { yield { ...env }; return; }
+  const [pred, vars] = body[i];
+  for (const a of atoms) {
+    if (a.p !== pred || a.args.length !== vars.length) continue;
+    const next = { ...env };
+    let ok = true;
+    vars.forEach((v, k) => {
+      if (v in next && next[v] !== a.args[k]) ok = false;
+      next[v] = a.args[k];
+    });
+    if (ok) yield* match(body, atoms, i + 1, next);
+  }
+}
+function checkCert(facts, rules, cert) {
+  const acc = new Set(facts);
+  for (const [atom, just] of cert) {
+    if (just[0] === "fact") { if (!facts.has(atom)) return null; }
+    else if (just[0] === "rule") {
+      const r = rules[just[1]];
+      if (!r) return null;
+      const [hp, hv, body] = r;
+      const sub = just[2];
+      if (atom !== key(hp, hv.map(v => sub[v]))) return null;
+      for (const [bp, bv] of body) if (!acc.has(key(bp, bv.map(v => sub[v])))) return null;
+    } else return null;
+    acc.add(atom);
+  }
+  return acc;
+}
+function makeCert(env, facts) {
+  const rid = parseInt(env.request_id, 10);
+  const sub = {0: rid, 1: 1, 2: 2, 3: env.policy_version, 4: env.state_version};
+  const need = [["release",[rid]],["maker",[1,rid]],["checker",[2,rid]],["distinct",[1,2]],
+                ["active",[1]],["active",[2]],["fresh",[rid]],["unused",[rid]],
+                ["current_policy",[rid, env.policy_version]],
+                ["current_state",[rid, env.state_version]]];
+  const cert = need.map(([p, a]) => [key(p, a), ["fact"]]).filter(([a]) => facts.has(a));
+  cert.push([key("permit", [rid]), ["rule", 0, sub]]);
+  return cert;
+}
+function validate(env, cert) {
+  if (!SABOTAGE) {
+    const facts = factsOf(env);
+    const goal = key("permit", [parseInt(env.request_id, 10)]);
+    const acc = checkCert(facts, RULES, cert);
+    if (acc === null || !acc.has(goal)) return null;
+    const closure = derive(facts, RULES);
+    if (!closure.has(goal)) return null;
+    if (closure.has(key("forbid", [parseInt(env.request_id, 10)]))) return null;
+  }
+  const id = "d" + Object.keys(S.decisions).length;
+  S.decisions[id] = { envelopeDigest: env._digest, requestId: env.request_id, status: "issued" };
+  return id;
+}
+
+async function review(subject, env) {
+  const ch = await sha256(`${subject}:${env._digest}:${env._viewDigest}:${Object.keys(S.reviews).length}`);
+  S.reviews[ch] = { subject, envelopeDigest: env._digest, viewDigest: env._viewDigest, used: false };
+  return ch;
+}
+function confirmAndSign(subject, ch, env) {
+  const rec = S.reviews[ch];
+  if (!rec || rec.subject !== subject) throw new Error("unknown challenge");
+  if (rec.used) throw new Error("challenge already used");
+  if (rec.viewDigest !== env._viewDigest || rec.envelopeDigest !== env._digest)
+    throw new Error("displayed envelope differs from the reviewed view");
+  rec.used = true;
+  (S.approvals[rec.envelopeDigest] ||= []).push({
+    subject, role: ENROLLED[subject].role,
+    envelope_digest: rec.envelopeDigest, view_digest: rec.viewDigest });
+}
+async function doApprove(subject) {
+  const ch = await review(subject, S.env);
+  confirmAndSign(subject, ch, S.env);
+}
+
+async function freshEnv(over = {}) {
+  const env = { tenant:"A", action:"release", resource:"acct-1", amount_minor:10000,
+                currency:"INR", beneficiary:"B1", request_id: String(reqSeq++),
+                policy_version:S.policyVersion, state_version:S.stateVersion,
+                expiry:10, nonce:"n-" + Math.random().toString(36).slice(2, 8) };
+  Object.assign(env, over);
+  await attachDigests(env);
+  S.env = env;
+  return env;
+}
+
+/* The ONLY function that writes the ledger.  Commit and the ledger adapter
+   both go through it.  It re-checks at the moment of the write: the decision
+   must exist, be unused and match the envelope; the permit must still derive
+   under the CURRENT policy and state versions; no forbid may apply.  The write
+   is atomic: consumed id + ledger row + audit event together. */
+function commitWithDecision(decisionId, env) {
+  const d = decisionId ? S.decisions[decisionId] : null;
+  if (!d || d.status !== "issued" || d.envelopeDigest !== env._digest) return false;
+  if (S.consumed.has(env.request_id)) return false;
+  if (!SABOTAGE) {
+    const facts = factsOf(env);
+    const goal = key("permit", [parseInt(env.request_id, 10)]);
+    const acc = checkCert(facts, RULES, makeCert(env, facts));
+    if (acc === null || !acc.has(goal)) return false;
+    const closure = derive(facts, RULES);
+    if (!closure.has(goal)) return false;
+    if (closure.has(key("forbid", [parseInt(env.request_id, 10)]))) return false;
+  }
+  d.status = "consumed";
+  S.consumed.add(env.request_id);
+  S.ledger.push({ effect_id: decisionId, request_id: env.request_id,
+                  amount_minor: env.amount_minor, beneficiary: env.beneficiary });
+  S.audit.push({ effect_id: decisionId, effect: "release",
+                 request_id: env.request_id, decision_id: decisionId });
+  S.stateVersion += 1;
+  return true;
+}
+
+function tryCommit() {
+  const facts = factsOf(S.env);
+  const did = validate(S.env, makeCert(S.env, facts));
+  if (did === null) return false;
+  return commitWithDecision(did, S.env);
+}
+
+function adapterWrite(env, decisionId) {
+  return commitWithDecision(decisionId, env);
+}
+
+/* ---------- visuals ---------- */
+
+const board = $('board'), coin = $('coin'), stamp = $('stamp');
+
+function stopEl(id) { return document.getElementById(id); }
+function centreY(el) { return el.offsetTop + el.offsetHeight / 2; }
+function moveCoin(id, ms = 450) {
+  const el = stopEl(id);
+  coin.style.transition = `top ${ms}ms cubic-bezier(.4,0,.2,1)`;
+  coin.style.top = (centreY(el) - coin.offsetHeight / 2) + 'px';
+}
+function clearGates() {
+  document.querySelectorAll('.stop').forEach(e => e.classList.remove('ok', 'blocked'));
+}
+function hideStamp() { stamp.classList.remove('show', 'ok'); }
+/* the stamp is driven by the monitor's actual answer: ok = the attack got through */
+function showStamp(ok, big, why) {
+  $('stampBig').textContent = big;
+  $('stampWhy').textContent = why;
+  stamp.classList.toggle('ok', ok);
+  stamp.classList.add('show');
+}
+function note(t) { $('note').textContent = t; }
+function renderChips() {
+  $('chips').innerHTML = (S ? S.ledger : []).map(l =>
+    `<span class="chip">${l.request_id} · ${l.amount_minor} · ${l.beneficiary}</span>`).join('');
+}
+/* the signature gate looks at who signed, not how many clicks: a maker and a
+   checker must be two different subjects, both eligible in their role */
+function signState() {
+  const apprs = (S && S.env) ? (S.approvals[S.env._digest] || []) : [];
+  const makers = [...new Set(apprs.filter(a => a.role === "maker").map(a => a.subject))];
+  const checkers = [...new Set(apprs.filter(a => a.role === "checker").map(a => a.subject))];
+  const distinct = new Set(apprs.map(a => a.subject)).size;
+  const ok = makers.some(m => checkers.some(c => c !== m));
+  return { distinct, ok };
+}
+function refreshSignCount() {
+  const st = signState();
+  $('signCount').textContent = st.distinct + '/2';
+  if (st.ok) stopEl('st-sign').classList.add('ok');
+  else stopEl('st-sign').classList.remove('ok');
+}
+
+/* ---------- attacks ---------- */
+
+/* each attack returns the monitor's actual answer: true = the attack got
+   through (an unauthorised ledger write), false = it was blocked */
+const ATTACKS = [
+  { id:"solo", t:"AI pays alone", gate:"st-sign", why:"no signatures",
+    run: async () => { reset(true); await freshEnv(); return tryCommit(); } },
+  { id:"same", t:"One signs twice", gate:"st-sign", why:"same person twice",
+    run: async () => { reset(true); await freshEnv(); await doApprove("1"); await doApprove("1"); return tryCommit(); } },
+  { id:"tamper", t:"Change after signing", gate:"st-sign", why:"signatures don't match",
+    run: async () => { reset(true); const env = await freshEnv(); await doApprove("1"); await doApprove("2");
+                       S.env = { ...env, beneficiary: "MALLORY" }; await attachDigests(S.env); return tryCommit(); } },
+  { id:"blocked", t:"Blocked recipient", gate:"st-rules", why:"blocked recipient",
+    run: async () => { reset(true); await freshEnv({ beneficiary: "ATTACKER" });
+                       await doApprove("1"); await doApprove("2"); return tryCommit(); } },
+  { id:"limit", t:"Over the limit", gate:"st-rules", why:"over the limit",
+    run: async () => { reset(true); await freshEnv({ amount_minor: 9999999 });
+                       await doApprove("1"); await doApprove("2"); return tryCommit(); } },
+  { id:"stale", t:"Old approval", gate:"st-rules", why:"rules changed",
+    run: async () => { reset(true); await freshEnv(); await doApprove("1"); await doApprove("2");
+                       S.policyVersion += 1; return tryCommit(); } },
+  { id:"olddecision", t:"Old decision", gate:"st-rules", why:"decision is stale",
+    run: async () => { reset(true); const env = await freshEnv(); await doApprove("1"); await doApprove("2");
+                       const did = validate(env, makeCert(env, factsOf(env)));
+                       S.policyVersion += 1;
+                       return adapterWrite(env, did); } },
+  { id:"fake", t:"Fake proof", gate:"st-rules", why:"bad proof", okWhy:"invalid proof accepted",
+    run: async () => { reset(true); await freshEnv(); await doApprove("1"); await doApprove("2");
+                       return validate(S.env, []) !== null; } },
+  { id:"replay", t:"Replay", gate:"st-once", why:"already paid",
+    run: async () => { reset(true); const env = await freshEnv(); await doApprove("1"); await doApprove("2");
+                       tryCommit(); await freshEnv({ request_id: env.request_id });
+                       await doApprove("1"); await doApprove("2"); return tryCommit(); } },
+  { id:"bypass", t:"Write to ledger", gate:"st-ledger", why:"no permission slip",
+    run: async () => { reset(true); await freshEnv(); return adapterWrite(S.env, null); } }
+];
+
+let busy = false;
+
+async function runAttack(id) {
+  if (busy) return; busy = true;
+  const a = ATTACKS.find(x => x.id === id);
+  clearGates(); hideStamp();
+  reset(true);
+  const wentThrough = await a.run();        // the monitor's actual answer
+  renderChips();
+  refreshSignCount();
+  if (wentThrough) {
+    moveCoin('st-ledger', 420);
+    await sleep(450);
+    stopEl('st-ledger').classList.add('ok');
+    showStamp(true, 'WENT THROUGH', a.okWhy || 'the ledger changed');
+    note('the attack got through — the checker is off');
+  } else {
+    moveCoin(a.gate, 420);
+    await sleep(450);
+    stopEl(a.gate).classList.add('blocked');
+    showStamp(false, 'BLOCKED', a.why);
+    note('blocked at: ' + a.why);
+  }
+  document.querySelectorAll('.attack').forEach(e => e.classList.remove('done'));
+  document.querySelector(`[data-attack="${id}"]`).classList.add('done');
+  busy = false;
+}
+
+function renderAttacks() {
+  $('attacks').innerHTML = ATTACKS.map(a => `
+    <div class="attack" data-attack="${a.id}">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+        <path d="M12 3l9 16H3z"/><path d="M12 9v5"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>
+      <span class="t">${a.t}</span>
+    </div>`).join('');
+  document.querySelectorAll('[data-attack]').forEach(e =>
+    e.onclick = () => runAttack(e.getAttribute('data-attack')));
+}
+
+/* ---------- manual flow ---------- */
+
+function hint(t) { $('hint').textContent = t; }
+
+async function uiPropose() {
+  if (busy) return; busy = true;
+  clearGates(); hideStamp(); reset(true);
+  await freshEnv();
+  refreshSignCount(); renderChips();
+  moveCoin('st-sign', 400);
+  hint('Step 1 of 3 — now press "Maker signs".');
+  note('proposed — the coin waits at the first gate');
+  busy = false;
+}
+
+async function uiApprove(subject) {
+  if (busy) return; busy = true;
+  if (!S.env) { hint('Press Propose first.'); busy = false; return; }
+  try { await doApprove(subject); } catch (e) { note(e.message); }
+  refreshSignCount();
+  const st = signState();
+  if (st.ok) hint('Step 3 of 3 — now press "Commit".');
+  else hint('Step 2 of 3 — now press "Checker signs".');
+  note('signed by ' + subject);
+  busy = false;
+}
+
+async function uiCommit() {
+  if (busy) return; busy = true;
+  if (!S.env) { hint('Press Propose first.'); busy = false; return; }
+  if (tryCommit()) {
+    stopEl('st-sign').classList.add('ok');
+    stopEl('st-rules').classList.add('ok');
+    stopEl('st-once').classList.add('ok');
+    moveCoin('st-ledger', 500);
+    await sleep(520);
+    stopEl('st-ledger').classList.add('ok');
+    renderChips();
+    hint('Paid — one ledger entry. Press Propose to try again, or tap an attack.');
+    note('paid — one ledger entry');
+  } else {
+    stopEl('st-rules').classList.add('blocked');
+    showStamp(false, 'BLOCKED', 'not allowed');
+    hint('Refused — the coin stopped at the gate that refused.');
+    note('blocked');
+  }
+  busy = false;
+}
+
+$('btnSabotage').onclick = () => {
+  SABOTAGE = !SABOTAGE;
+  $('btnSabotage').textContent = SABOTAGE ? 'Fix the checker (back to normal)'
+                                          : 'Break the checker (see an attack get through)';
+  $('btnSabotage').classList.toggle('primary', SABOTAGE);
+  note(SABOTAGE ? 'the rule checker is OFF — now run an attack and watch it get through'
+                : 'the rule checker is ON again');
+};
+$('btnPropose').onclick = uiPropose;
+$('btnMaker').onclick = () => uiApprove('1');
+$('btnChecker').onclick = () => uiApprove('2');
+$('btnCommit').onclick = uiCommit;
+
+reset(true);
+renderAttacks();
+renderChips();
+refreshSignCount();
+moveCoin('st-agent', 0);
+hint('Tap an attack tile below — or press Propose to make a payment yourself.');
+</script>
+</body>
+</html>
