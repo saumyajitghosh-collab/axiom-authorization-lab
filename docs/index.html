@@ -120,7 +120,7 @@
   <div class="chips" id="chips"></div>
   <div class="note" id="note"></div>
 
-  <footer>AXIOM demo v1.1.0 · built 2026-12-29 · research prototype, no security claim</footer>
+  <footer>AXIOM demo v1.2.0 · built 2026-12-29 · research prototype, no security claim</footer>
 </main>
 
 <script>
@@ -295,27 +295,41 @@ async function freshEnv(over = {}) {
   return env;
 }
 
-function tryCommit() {
-  const facts = factsOf(S.env);
-  const did = validate(S.env, makeCert(S.env, facts));
-  if (did === null) return false;
-  const d = S.decisions[did];
-  if (d.status !== "issued" || S.consumed.has(S.env.request_id)) return false;
+/* The ONLY function that writes the ledger.  Commit and the ledger adapter
+   both go through it.  It re-checks at the moment of the write: the decision
+   must exist, be unused and match the envelope; the permit must still derive
+   under the CURRENT policy and state versions; no forbid may apply.  The write
+   is atomic: consumed id + ledger row + audit event together. */
+function commitWithDecision(decisionId, env) {
+  const d = decisionId ? S.decisions[decisionId] : null;
+  if (!d || d.status !== "issued" || d.envelopeDigest !== env._digest) return false;
+  if (S.consumed.has(env.request_id)) return false;
+  const facts = factsOf(env);
+  const goal = key("permit", [parseInt(env.request_id, 10)]);
+  const acc = checkCert(facts, RULES, makeCert(env, facts));
+  if (acc === null || !acc.has(goal)) return false;
+  const closure = derive(facts, RULES);
+  if (!closure.has(goal)) return false;
+  if (closure.has(key("forbid", [parseInt(env.request_id, 10)]))) return false;
   d.status = "consumed";
-  S.consumed.add(S.env.request_id);
-  S.ledger.push({ effect_id: did, request_id: S.env.request_id,
-                  amount_minor: S.env.amount_minor, beneficiary: S.env.beneficiary });
+  S.consumed.add(env.request_id);
+  S.ledger.push({ effect_id: decisionId, request_id: env.request_id,
+                  amount_minor: env.amount_minor, beneficiary: env.beneficiary });
+  S.audit.push({ effect_id: decisionId, effect: "release",
+                 request_id: env.request_id, decision_id: decisionId });
   S.stateVersion += 1;
   return true;
 }
 
+function tryCommit() {
+  const facts = factsOf(S.env);
+  const did = validate(S.env, makeCert(S.env, facts));
+  if (did === null) return false;
+  return commitWithDecision(did, S.env);
+}
+
 function adapterWrite(env, decisionId) {
-  const d = decisionId ? S.decisions[decisionId] : null;
-  if (!d || d.status !== "issued" || d.envelopeDigest !== env._digest) return false;
-  d.status = "consumed";
-  S.ledger.push({ effect_id: decisionId, request_id: env.request_id,
-                  amount_minor: env.amount_minor, beneficiary: env.beneficiary });
-  return true;
+  return commitWithDecision(decisionId, env);
 }
 
 /* ---------- visuals ---------- */
@@ -366,6 +380,11 @@ const ATTACKS = [
   { id:"stale", t:"Old approval", gate:"st-rules", why:"rules changed",
     run: async () => { reset(true); await freshEnv(); await doApprove("1"); await doApprove("2");
                        S.policyVersion += 1; tryCommit(); } },
+  { id:"olddecision", t:"Old decision", gate:"st-rules", why:"decision is stale",
+    run: async () => { reset(true); const env = await freshEnv(); await doApprove("1"); await doApprove("2");
+                       const did = validate(env, makeCert(env, factsOf(env)));
+                       S.policyVersion += 1;
+                       adapterWrite(env, did); } },
   { id:"fake", t:"Fake proof", gate:"st-rules", why:"bad proof",
     run: async () => { reset(true); await freshEnv(); await doApprove("1"); await doApprove("2");
                        const facts = factsOf(S.env); const acc = checkCert(facts, RULES, []);

@@ -52,10 +52,11 @@ moves money is done by the monitor, which requires:
 ## 3. Threat model and assumptions
 
 Adversary: an arbitrarily adaptive AI-generated request; knows all public code,
-semantics and keys; can send malformed, replayed, stale, reordered or delayed
-inputs; can influence AI summaries; controls one eligible person's credential
-(not both). It can attempt any transition an ordinary caller can, including
-direct resource sinks, admin interfaces, retries and recovery.
+semantics and **public** keys; can send malformed, replayed, stale, reordered
+or delayed inputs; can influence AI summaries; controls one eligible person's
+credential (not both). Private signing keys remain protected except for that
+one compromised credential. It can attempt any transition an ordinary caller
+can, including direct resource sinks, admin interfaces, retries and recovery.
 
 Trust assumptions A01–A12 are numbered in `lab/specifications/ASSUMPTION_REGISTER.md`.
 The important ones: signature unforgeability (A01, conditional on named
@@ -131,7 +132,9 @@ closure; invariants are proved by induction over reachable states.
 **Bounded model checking (TLA+).** `proofs/tla/AxiomRelease.tla` (AX-MDL-0003)
 models concurrent retries and revocation for P3 and P4: the guarded config
 passes (348 states, 171 distinct); two deliberate mutants (unused-check
-removed; re-check-at-commit removed) fail as expected. TLC 1.8.0.
+removed; re-check-at-commit removed) fail as expected. Tool recorded in the
+evidence manifest: TLC2 Version 2026.12.27.014309 (rev: 52a6ba2), tla2tools.jar
+sha256 `660e7b331afbf57249801377f8352d12d953c838bf94e1dedd6b4c42bc6766c8`.
 
 ## 6. How the model was built — the counterexample record
 
@@ -159,8 +162,12 @@ remove one guard each and must fail.
   the `#print axioms` output is in `lean_check.txt` for each revision.
 - An independent model-compilation receipt (2026-12-29) for AX-MDL-0007 is
   stored in `lab-v1.1/experiments/evidence/AX-MDL-0007/independent_verification_2026-12-29.txt`.
-- The public demonstrator (`docs/index.html`, GitHub Pages) runs the monitor
-  logic in the browser with nine attack simulations.
+- The public demonstrator (`docs/index.html`, GitHub Pages) is a **browser
+  simulation**, not the v1.1 Lean model: it is a JavaScript re-implementation
+  of the monitor logic of the v0.9 prototype (AX-MDL-0005), with ten attack
+  tiles. It does not include the v1.1 additions (genesis admin, identity
+  version, actor-bound admin witness). Its results illustrate the rules; the
+  formal statement is the Lean theorem.
 
 ## 8. What is not proved (and what that means)
 

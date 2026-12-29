@@ -107,7 +107,8 @@ Start with `lab/SUCCESSOR_v0.5.md` and `lab/README.md` for the research side.
 
 - Every Lean result above depends only on `propext, Classical.choice,
   Quot.sound`, with no `sorry`.
-- The live demo is the v0.6 static page; the Python evidence is the v0.9
+- The live demo is the v1.2 static page (a browser simulation of the v0.9
+  monitor logic — not the v1.1 Lean model); the Python evidence is the v0.9
   prototype (57 checks); the latest Lean evidence is v1.1 (`lab-v1.1/`).
 - **Only tested, not proved:** the Python monitor is not proved to refine the
   Lean model; the TLA+ model is bounded (AX-MDL-0003).
